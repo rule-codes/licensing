@@ -1,0 +1,181 @@
+public import Licensing
+
+extension Licensing {
+    public struct Sale: Swift.Sendable {
+        public let grants: Licensing.Grants
+        public let checkout: Licensing.Checkout
+        public let prefix: Swift.String
+        public let letter: @Sendable (Licensing.Grant) async throws(Licensing.Unavailable) -> Swift.Void
+
+        public init(
+            grants: Licensing.Grants,
+            checkout: Licensing.Checkout,
+            prefix: Swift.String,
+            letter: @escaping @Sendable (Licensing.Grant) async throws(Licensing.Unavailable) -> Swift.Void
+        ) {
+            self.grants = grants
+            self.checkout = checkout
+            self.prefix = prefix
+            self.letter = letter
+        }
+    }
+}
+
+extension Licensing.Sale {
+    public enum Outcome: Swift.Sendable, Swift.Equatable {
+        case granted(Licensing.Grant)
+        case known(Licensing.Grant)
+        case received(Swift.Bool)
+        case ended(Swift.Int)
+        case ignored
+    }
+
+    public enum Failure: Swift.Error, Swift.Sendable, Swift.Equatable {
+        case forged
+        case malformed
+        case unavailable
+    }
+
+    public static func receive(_ delivery: Licensing.Checkout.Delivery, in sale: Self) async throws(Failure) -> Outcome {
+        let event: Licensing.Checkout.Event
+        do throws(Licensing.Checkout.Failure) {
+            event = try await sale.checkout.read(delivery: delivery)
+        } catch {
+            switch error {
+            case .forged: throw .forged
+            case .malformed: throw .malformed
+            case .unavailable: throw .unavailable
+            }
+        }
+        do throws(Licensing.Unavailable) {
+            switch event {
+            case .paid(let paid):
+                var grant = try await sale.grants.record(
+                    grant: Licensing.Grant(
+                        number: Licensing.Grant.number(sale.prefix, for: paid.payment),
+                        licensee: paid.licensee,
+                        email: paid.email,
+                        plan: paid.plan,
+                        term: paid.term,
+                        amount: paid.amount,
+                        currency: paid.currency,
+                        since: delivery.moment,
+                        payment: paid.payment,
+                        subscription: paid.subscription,
+                        test: paid.test,
+                        holder: paid.holder,
+                        customer: paid.customer
+                    )
+                )
+                if paid.term == .once {
+                    _ = try await sale.grants.received(
+                        receipt: Licensing.Receipt(
+                            id: paid.payment,
+                            payment: paid.payment,
+                            subscription: nil,
+                            amount: paid.amount,
+                            tax: paid.tax,
+                            currency: paid.currency,
+                            moment: delivery.moment,
+                            test: paid.test
+                        )
+                    )
+                }
+                guard grant.mailed == nil else { return .known(grant) }
+                try await sale.letter(grant)
+                try await sale.grants.mailed(payment: grant.payment, moment: delivery.moment)
+                grant.mailed = delivery.moment
+                return .granted(grant)
+
+            case .received(let id, let subscription, let amount, let tax, let currency, let test):
+                return .received(
+                    try await sale.grants.received(
+                        receipt: Licensing.Receipt(id: id, payment: nil, subscription: subscription, amount: amount, tax: tax, currency: currency, moment: delivery.moment, test: test)
+                    )
+                )
+
+            case .ended(let subscription):
+                return .ended(try await sale.grants.ended(subscription: subscription, moment: delivery.moment))
+
+            case .other:
+                return .ignored
+            }
+        } catch {
+            throw .unavailable
+        }
+    }
+
+    public static func give(_ grant: Licensing.Grant, at moment: Swift.Int, in sale: Self) async throws(Licensing.Unavailable) -> Licensing.Grant {
+        var held = try await sale.grants.record(grant: grant)
+        guard held.mailed == nil else { return held }
+        try await sale.letter(held)
+        try await sale.grants.mailed(payment: held.payment, moment: moment)
+        held.mailed = moment
+        return held
+    }
+
+    public func give(_ grant: Licensing.Grant, at moment: Swift.Int) async throws(Licensing.Unavailable) -> Licensing.Grant {
+        try await Self.give(grant, at: moment, in: self)
+    }
+
+    public static func statement(
+        for creator: Swift.String,
+        from: Swift.Int,
+        until: Swift.Int,
+        by pool: Licensing.Pool,
+        test: Swift.Bool = false,
+        in sale: Self
+    ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
+        let reach = Swift.max(pool.span - 1, 0) * 365 * 86_400
+        return try await sale.grants.receipts(from: from - reach, until: until)
+            .filter { $0.receipt.test == test }
+            .flatMap { counted in
+                counted.receipt.entries(in: pool)
+                    .filter { $0.moment >= from && $0.moment < until }
+                    .flatMap { entry in Licensing.Pool.parts(of: entry.net, over: counted.dependencies, in: pool) }
+                    .filter { $0.creator == creator }
+                    .map { Licensing.Receipt.Share(receipt: counted.receipt.id, currency: counted.receipt.currency, part: $0) }
+            }
+    }
+
+    public func receive(_ delivery: Licensing.Checkout.Delivery) async throws(Failure) -> Outcome {
+        try await Self.receive(delivery, in: self)
+    }
+}
+
+extension Licensing.Sale {
+    public static func payouts(
+        for creator: Swift.String,
+        in period: Licensing.Payout.Period,
+        by pool: Licensing.Pool,
+        test: Swift.Bool = false,
+        in sale: Self
+    ) async throws(Licensing.Unavailable) -> [Licensing.Payout] {
+        let shares = try await statement(for: creator, from: period.from, until: period.until, by: pool, test: test, in: sale)
+        return Licensing.Payout.payouts(for: creator, in: period, of: shares, test: test)
+    }
+
+    public static func pay(
+        _ creator: Swift.String,
+        to account: Swift.String,
+        in period: Licensing.Payout.Period,
+        by pool: Licensing.Pool,
+        test: Swift.Bool = false,
+        over payouts: Licensing.Payouts,
+        in sale: Self
+    ) async throws(Licensing.Payout.Failure) -> [Licensing.Payout.Paid] {
+        let owed: [Licensing.Payout]
+        do throws(Licensing.Unavailable) {
+            owed = try await Self.payouts(for: creator, in: period, by: pool, test: test, in: sale)
+        } catch {
+            throw .unavailable(0)
+        }
+        guard !owed.isEmpty else { return [] }
+        guard try await payouts.ready(account: account) else { throw .unready }
+        var paid: [Licensing.Payout.Paid] = []
+        for payout in owed {
+            paid.append(Licensing.Payout.Paid(payout: payout, reference: try await payouts.pay(payout: payout, account: account)))
+        }
+        return paid
+    }
+}

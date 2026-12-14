@@ -1,0 +1,288 @@
+import Cardinal
+import Licensing
+import Licensing_Sale
+import Licensing_Schema
+import Licensing_Store
+import SQLite
+import Testing
+
+@Suite struct `Licensing.Sale Tests` {
+    static let signed = "signed"
+    static let payment = "cs_test_a1B2c3D4e5F6g7H8"
+
+    actor Letters {
+        var sent: [Licensing.Grant] = []
+        var failing = false
+        func send(_ grant: Licensing.Grant) throws(Licensing.Unavailable) {
+            if failing { throw Licensing.Unavailable() }
+            sent.append(grant)
+        }
+        func fail(_ failing: Bool) { self.failing = failing }
+    }
+
+    static func paid(_ payment: String = payment, subscription: String? = "sub_1", holder: String? = nil, customer: String? = nil) -> Licensing.Checkout.Event {
+        .paid(
+            .init(
+                payment: payment,
+                licensee: "Example B.V.",
+                email: "buyer@example.com",
+                plan: "small",
+                term: subscription == nil ? .once : .yearly,
+                amount: 605_000,
+                currency: "eur",
+                subscription: subscription,
+                test: true,
+                holder: holder,
+                customer: customer
+            )
+        )
+    }
+
+    static let events: [String: Licensing.Checkout.Event] = [
+        "paid": paid(),
+        "once": paid("cs_test_once0001", subscription: nil),
+        "account": paid(holder: "buyer@example.com", customer: "cus_1"),
+        "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
+        "ended": .ended(subscription: "sub_1"),
+        "other": .other,
+    ]
+
+    static func checkout() -> Licensing.Checkout {
+        Licensing.Checkout(
+            open: { input throws(Licensing.Checkout.Failure) in "https://pay.example/" + input.purchase.plan },
+            manage: { input throws(Licensing.Checkout.Failure) in "https://pay.example/manage/" + input.customer },
+            read: { input throws(Licensing.Checkout.Failure) in
+                guard input.delivery.signature == signed else { throw .forged }
+                let name = String(decoding: input.delivery.body, as: UTF8.self)
+                guard name != "down" else { throw .unavailable(503) }
+                guard let event = events[name] else { throw .malformed }
+                return event
+            }
+        )
+    }
+
+    static func sale(letters: Letters) async throws -> Licensing.Sale {
+        let database = try SQLite.Database()
+        try await Licensing_Schema.migrate(database)
+        return Licensing.Sale(
+            grants: Licensing.Grants(database),
+            checkout: checkout(),
+            prefix: "RC",
+            letter: { grant throws(Licensing.Unavailable) in try await letters.send(grant) }
+        )
+    }
+
+    static func delivery(_ name: String, at moment: Int = 1_800_000_000, signature: String? = signed) -> Licensing.Checkout.Delivery {
+        .init(body: Array(name.utf8), signature: signature, moment: moment)
+    }
+
+    @Test func `a confirmed payment gives one licence and one letter, however often it is reported`() async throws {
+        let letters = Letters()
+        let sale = try await Self.sale(letters: letters)
+        let first = try await sale.receive(Self.delivery("paid"))
+        guard case .granted(let grant) = first else {
+            Issue.record("\(first)")
+            return
+        }
+        #expect(grant.number == "RC-E5F6G7H8")
+        #expect(grant.mailed == 1_800_000_000)
+        #expect(try await sale.grants.grant(payment: Self.payment) == grant)
+        let again = try await sale.receive(Self.delivery("paid", at: 1_800_000_100))
+        #expect(again == .known(grant))
+        #expect(
+            await letters.sent == [
+                Licensing.Grant(
+                    number: "RC-E5F6G7H8",
+                    licensee: "Example B.V.",
+                    email: "buyer@example.com",
+                    plan: "small",
+                    term: .yearly,
+                    amount: 605_000,
+                    currency: "eur",
+                    since: 1_800_000_000,
+                    payment: Self.payment,
+                    subscription: "sub_1",
+                    test: true
+                )
+            ]
+        )
+    }
+
+    @Test func `a letter that failed goes out when the payment is reported again`() async throws {
+        let letters = Letters()
+        let sale = try await Self.sale(letters: letters)
+        await letters.fail(true)
+        await #expect(throws: Licensing.Sale.Failure.unavailable) { try await sale.receive(Self.delivery("paid")) }
+        #expect(try await sale.grants.grant(payment: Self.payment)?.mailed == nil)
+        await letters.fail(false)
+        guard case .granted = try await sale.receive(Self.delivery("paid")) else {
+            Issue.record("not granted")
+            return
+        }
+        #expect(await letters.sent.count == 1)
+    }
+
+    @Test func `a delivery the checkout refuses, cannot read or does not know gives nothing`() async throws {
+        let letters = Letters()
+        let sale = try await Self.sale(letters: letters)
+        await #expect(throws: Licensing.Sale.Failure.forged) { try await sale.receive(Self.delivery("paid", signature: nil)) }
+        await #expect(throws: Licensing.Sale.Failure.malformed) { try await sale.receive(Self.delivery("no event")) }
+        await #expect(throws: Licensing.Sale.Failure.unavailable) { try await sale.receive(Self.delivery("down")) }
+        #expect(try await sale.receive(Self.delivery("other")) == .ignored)
+        #expect(await letters.sent.isEmpty)
+        #expect(try await sale.grants.grant(payment: Self.payment) == nil)
+    }
+
+    @Test func `a licence given without a payment is kept and mailed once, with its scope and its end`() async throws {
+        let letters = Letters()
+        let sale = try await Self.sale(letters: letters)
+        let gift = Licensing.Grant(
+            number: Licensing.Grant.number("RC", for: "gift_contribution_42"),
+            licensee: "Maker B.V.",
+            email: "maker@example.org",
+            plan: "contribution",
+            term: .once,
+            amount: 0,
+            currency: "eur",
+            since: 1_800_000_000,
+            payment: "gift_contribution_42",
+            subscription: nil,
+            test: false,
+            scope: "html",
+            until: 1_831_536_000
+        )
+        let first = try await sale.give(gift, at: 1_800_000_000)
+        let second = try await sale.give(gift, at: 1_800_000_500)
+        #expect(first == second)
+        #expect(first.mailed == 1_800_000_000)
+        #expect(first.scope == "html")
+        #expect(first.until == 1_831_536_000)
+        #expect(await letters.sent == [gift])
+    }
+
+    @Test func `the end of a licence given without a payment moves, its holder is reminded once, and a paid one keeps its end`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        let gift = Licensing.Grant(
+            number: Licensing.Grant.number("RC", for: "gift_holder_7"),
+            licensee: "Maker B.V.",
+            email: "maker@example.org",
+            plan: "free-revenue",
+            term: .once,
+            amount: 0,
+            currency: "eur",
+            since: 1_800_000_000,
+            payment: "gift_holder_7",
+            subscription: nil,
+            test: false,
+            until: 1_831_536_000
+        )
+        _ = try await sale.give(gift, at: 1_800_000_000)
+        #expect(try await sale.grants.lapsing(before: 1_831_000_000).isEmpty)
+        #expect(try await sale.grants.lapsing(before: 1_831_600_000).map(\.payment) == ["gift_holder_7"])
+        try await sale.grants.reminded(payment: "gift_holder_7", moment: 1_829_000_000)
+        #expect(try await sale.grants.lapsing(before: 1_831_600_000).isEmpty)
+        let moved = try await sale.grants.extended(payment: "gift_holder_7", until: 1_863_072_000)
+        #expect(moved?.until == 1_863_072_000)
+        #expect(moved?.reminded == nil)
+        #expect(try await sale.grants.grant(payment: "gift_holder_7") == moved)
+        #expect(try await sale.grants.lapsing(before: 1_863_100_000).map(\.payment) == ["gift_holder_7"])
+        #expect(try await sale.grants.extended(payment: "gift_nobody", until: 1) == nil)
+
+        #expect(try await sale.receive(Self.delivery("paid")) != .ignored)
+        let paid = try #require(try await sale.grants.grant(payment: Self.payment))
+        #expect(try await sale.grants.extended(payment: paid.payment, until: 1) == nil)
+        #expect(try await sale.grants.grant(payment: paid.payment) == paid)
+    }
+
+    @Test func `a renewal that ends ends its licence, and a licence paid once has none`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        _ = try await sale.receive(Self.delivery("once"))
+        #expect(try await sale.grants.grant(payment: "cs_test_once0001")?.term == .once)
+        #expect(try await sale.receive(Self.delivery("ended", at: 1_800_000_500)) == .ended(1))
+        #expect(try await sale.receive(Self.delivery("ended", at: 1_800_000_600)) == .ended(0))
+        #expect(try await sale.grants.grant(payment: Self.payment)?.ended == 1_800_000_500)
+        #expect(try await sale.grants.grant(payment: "cs_test_once0001")?.ended == nil)
+    }
+
+    @Test func `a purchase by an account gives that account the licence, with its customer`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        guard case .granted(let grant) = try await sale.receive(Self.delivery("account")) else {
+            Issue.record("not granted")
+            return
+        }
+        #expect(grant.holder == "buyer@example.com")
+        #expect(grant.customer == "cus_1")
+        #expect(try await sale.grants.held(holder: "buyer@example.com").map(\.number) == [grant.number])
+        #expect(try await sale.grants.held(holder: "other@example.com").isEmpty)
+    }
+
+    @Test func `the pool is the share of a payment, divided by weight and then over creators, and loses no unit`() {
+        let pool = Licensing.Pool(
+            percent: 50,
+            packages: [
+                .init(name: "html", weight: 10, creators: ["ada", "grace"]),
+                .init(name: "json", weight: 3, creators: ["ada"]),
+            ]
+        )
+        let parts = Licensing.Pool.parts(of: 100_001, over: ["json", "html", "byte", "html"], in: pool)
+        #expect(
+            parts == [
+                .init(package: "byte", creator: nil, amount: 3_572),
+                .init(package: "html", creator: "ada", amount: 17_857),
+                .init(package: "html", creator: "grace", amount: 17_857),
+                .init(package: "json", creator: "ada", amount: 10_714),
+            ]
+        )
+        #expect(parts.map(\.amount).reduce(0, +) == 50_000)
+        #expect(Licensing.Pool.parts(of: 0, over: ["html"], in: pool).isEmpty)
+        #expect(Licensing.Pool.parts(of: 100_000, over: [], in: pool).isEmpty)
+        #expect(Licensing.Pool.statement(for: "grace", of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
+    }
+
+    @Test func `a dependency list is read from Package.resolved and kept with the licence`() async throws {
+        let resolved = #"{"pins":[{"identity":"json","kind":"remoteSourceControl"},{"identity":"html"},{"identity":"json"}],"version":3}"#
+        #expect(Licensing.Grant.dependencies(resolved: resolved) == ["html", "json"])
+        #expect(Licensing.Grant.dependencies(resolved: "{}") == nil)
+        #expect(Licensing.Grant.dependencies(resolved: "no file") == nil)
+        let sale = try await Self.sale(letters: Letters())
+        guard case .granted(let grant) = try await sale.receive(Self.delivery("paid")) else {
+            Issue.record("no licence")
+            return
+        }
+        try await sale.grants.depends(payment: grant.payment, dependencies: ["html", "json"])
+        #expect(try await sale.grants.grant(payment: grant.payment)?.dependencies == ["html", "json"])
+    }
+
+    @Test func `money received is noted once, for a renewal and for a licence paid once, and a statement divides it`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        guard case .granted(let yearly) = try await sale.receive(Self.delivery("paid")) else {
+            Issue.record("no licence")
+            return
+        }
+        try await sale.grants.depends(payment: yearly.payment, dependencies: ["html", "json"])
+        #expect(try await sale.receive(Self.delivery("invoice")) == .received(true))
+        #expect(try await sale.receive(Self.delivery("invoice")) == .received(false))
+        _ = try await sale.receive(Self.delivery("once", at: 1_800_000_100))
+
+        let counted = try await sale.grants.receipts(from: 0, until: 2_000_000_000)
+        #expect(counted.map(\.receipt.id) == ["in_1", "cs_test_once0001"])
+        #expect(counted.map(\.receipt.net) == [500_000, 605_000])
+        #expect(counted.map(\.dependencies) == [["html", "json"], []])
+
+        let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: ["ada"]), .init(name: "json", creators: ["grace"])])
+        let lines = try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, test: true, in: sale)
+        #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: "ada", amount: 187_500))])
+        #expect(try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, in: sale).isEmpty)
+
+        try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"])
+        let spread = Licensing.Pool(percent: 50, packages: pool.packages, years: 5)
+        let year = 365 * 86_400
+        let first = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100, until: 1_800_000_100 + year, by: spread, test: true, in: sale)
+        #expect(first.map(\.part.amount) == [60_500])
+        let third = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 2 * year, until: 1_800_000_100 + 3 * year, by: spread, test: true, in: sale)
+        #expect(third.map(\.part.amount) == [60_500])
+        let sixth = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 5 * year, until: 1_800_000_100 + 6 * year, by: spread, test: true, in: sale)
+        #expect(sixth.isEmpty)
+    }
+}

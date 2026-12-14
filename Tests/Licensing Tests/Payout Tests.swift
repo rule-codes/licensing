@@ -1,0 +1,32 @@
+import ISO_8601
+import Licensing
+import Testing
+
+@Suite struct `Payout Tests` {
+    @Test func `a month runs from its first second up to the first second of the next, in UTC`() throws {
+        let january = try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2027, month: 1))
+        #expect(january == .init(from: 1_798_761_600, until: 1_801_440_000))
+        #expect(try Licensing.Payout.Period.month(of: 1_800_000_000) == january)
+        #expect(try Licensing.Payout.Period.month(of: 1_801_440_000).from == 1_801_440_000)
+        #expect(try january.previous == .init(from: 1_796_083_200, until: 1_798_761_600))
+        #expect(try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2024, month: 2)) == .init(from: 1_706_745_600, until: 1_709_251_200))
+    }
+
+    @Test func `a creator's shares make one payout per currency, and a currency with nothing pays nothing`() throws {
+        let january = try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2027, month: 1))
+        let shares: [Licensing.Receipt.Share] = [
+            .init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: "ada", amount: 100)),
+            .init(receipt: "in_2", currency: "usd", part: .init(package: "html", creator: "ada", amount: 70)),
+            .init(receipt: "in_3", currency: "eur", part: .init(package: "json", creator: "ada", amount: 25)),
+            .init(receipt: "in_3", currency: "eur", part: .init(package: "json", creator: "grace", amount: 25)),
+            .init(receipt: "in_4", currency: "gbp", part: .init(package: "json", creator: "ada", amount: 0)),
+        ]
+        let payouts = Licensing.Payout.payouts(for: "ada", in: january, of: shares, test: true)
+
+        #expect(payouts.map(\.currency) == ["eur", "usd"])
+        #expect(payouts.map(\.amount) == [125, 70])
+        #expect(payouts[0].shares.map(\.receipt) == ["in_1", "in_3"])
+        #expect(payouts[0].key == "payout-ada-1798761600-1801440000-eur-test")
+        #expect(Licensing.Payout.payouts(for: "linus", in: january, of: shares, test: true).isEmpty)
+    }
+}

@@ -1,0 +1,46 @@
+TABLE "grants"
+  "payment" TEXT NOT NULL
+  "number" TEXT NOT NULL
+  "licensee" TEXT NOT NULL
+  "email" TEXT NOT NULL
+  "plan" TEXT NOT NULL
+  "term" TEXT NOT NULL
+  "amount" INT NOT NULL
+  "currency" TEXT NOT NULL
+  "since" INT NOT NULL
+  "subscription" TEXT
+  "test" BOOL NOT NULL
+  "scope" TEXT
+  "until" INT
+  "dependencies" TEXT NOT NULL
+  "mailed" INT
+  "ended" INT
+  "holder" TEXT
+  "customer" TEXT
+  "reminded" INT
+TABLE "receipts"
+  "id" TEXT NOT NULL
+  "payment" TEXT
+  "subscription" TEXT
+  "amount" INT NOT NULL
+  "tax" INT NOT NULL
+  "currency" TEXT NOT NULL
+  "moment" INT NOT NULL
+  "test" BOOL NOT NULL
+TABLE "subscriptions"
+  "id" TEXT NOT NULL
+  "holder" TEXT NOT NULL
+  "customer" TEXT NOT NULL
+  "price" TEXT NOT NULL
+  "since" INT NOT NULL
+  "test" BOOL NOT NULL
+  "until" INT
+  "opened" INT
+  "closed" INT
+TABLE "usage"
+  "holder" TEXT NOT NULL
+  "day" INT NOT NULL
+  "units" INT NOT NULL
+  "subscription" TEXT NOT NULL
+  "customer" TEXT NOT NULL
+  "sent" INT
