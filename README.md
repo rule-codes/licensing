@@ -1,8 +1,8 @@
 # licensing
 
 The general part of selling a licence: an offline licence key and checking it, a grant of a commercial licence, a
-subscription per used unit, and the interfaces a payment provider answers. It names no vendor of its own; the answer over
-Stripe is `Licensing Checkout` until it moves to the target `Stripe Licensing` of `stripe` (rule-codes/Issues#189).
+subscription per used unit, and the interfaces a payment provider answers. It names no vendor: the answer over a payment
+provider such as Stripe is in the product that sells the licence.
 
 A purchase yields an **offline licence**: a JSON payload (product, email, edition, purchase, issue date, updates-until
 date) signed with Ed25519. An app checks it against a public key built into it; nothing is asked of a server at launch. A
@@ -18,7 +18,6 @@ features and then by fix, so a fix to older features never replaces a later feat
 | `Licensing` | The core: the payload (`Licensing.License`), the key a buyer pastes (`Licensing.Key`), signing and checking, build versions; `Configuration` and `Status` (trial, licensed, expired); revocations, updates and payouts; the interfaces `Licensing.Checkout`, `Licensing.Meter`, `Licensing.Grants`, `Licensing.Subscriptions` and `Licensing.Payouts`. |
 | `Licensing Keychain` | An app's key and trial start in the login keychain. |
 | `Licensing SQL`, `Licensing Schema`, `Licensing Store` | A grant (`Licensing.Grant`: a commercial licence someone paid for) as a row, the migrator of the `grants` table, and `Licensing.Grants` over any ISO 9075 database. The same for a subscription per used unit: the tables `subscriptions` and `usage`, and `Licensing.Subscriptions`. `Migrations.lock` holds each migration's hash. |
-| `Licensing Checkout` | `Licensing.Checkout`, `Licensing.Meter` and `Licensing.Payouts` over Stripe. |
 | `Licensing Sale` | `Licensing.Sale`: a delivery becomes a recorded grant and one letter, once; an ended subscription ends its grants. A host composes it; the offer (what is sold and for how much) is the host's. `Licensing.Metering`: a subscription per used unit, see below. |
 
 Ed25519 comes from apple/swift-crypto until the nucleus has it.
@@ -34,9 +33,8 @@ Licensing knows no unit, no free amount and no price: the host gives the price's
 settings, and reports the units an account must pay for.
 
 A host makes one with `Licensing.Metering(subscriptions:meter:price:event:started:ended:)`: the store
-`Licensing.Subscriptions(database)`, the adapter `Licensing.Meter.stripe(_:secret:)` over a `Stripe.API` (or
-`.stripe(key:secret:over:)` over a client), and two functions of its own that act on a start and on an end. An account is
-an opaque id the host gives, the `holder`. Each call fails with a `Licensing.Metering.Failure`.
+`Licensing.Subscriptions(database)`, an answer of `Licensing.Meter` from the product, and two functions of its own that
+act on a start and on an end. An account is an opaque id the host gives, the `holder`. Each call fails with a `Licensing.Metering.Failure`.
 
 | Call | What it does |
 |---|---|

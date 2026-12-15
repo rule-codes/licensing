@@ -16,7 +16,6 @@ let package = Package(
         .library(name: "Licensing SQL", targets: ["Licensing SQL"]),
         .library(name: "Licensing Schema", targets: ["Licensing Schema"]),
         .library(name: "Licensing Store", targets: ["Licensing Store"]),
-        .library(name: "Licensing Checkout", targets: ["Licensing Checkout"]),
         .library(name: "Licensing Sale", targets: ["Licensing Sale"]),
     ],
     dependencies: [
@@ -38,11 +37,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/sql", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
         .package(url: "https://github.com/rule-codes/sqlite", branch: "main"),
-        .package(url: "https://github.com/rule-codes/http-client", branch: "main", traits: ["Interface"]),
-        .package(url: "https://github.com/rule-codes/http-router", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
-        .package(url: "https://github.com/rule-codes/stripe", branch: "main", traits: ["HTTPClient"]),
     ],
     targets: [
         .target(
@@ -105,22 +100,6 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
             ]
         ),
-        // The payment provider's contract over Stripe Checkout, through http-client.
-        .target(
-            name: "Licensing Checkout",
-            dependencies: [
-                .target(name: "Licensing"),
-                .product(name: "HTTP", package: "http-router"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "HTTP Client Interface", package: "http-client"),
-                .product(name: "JSON", package: "json"),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Stripe", package: "stripe"),
-                .product(name: "Stripe HTTP Client", package: "stripe"),
-                .product(name: "Time", package: "time"),
-            ]
-        ),
         // The sale of a licence to a legal entity, over the store and the payment provider.
         .target(
             name: "Licensing Sale",
@@ -150,28 +129,6 @@ let package = Package(
                 .target(name: "Licensing Sale"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
-                .product(name: "SQLite", package: "sqlite"),
-                .product(name: "SQL Migrations", package: "sql"),
-            ]
-        ),
-        .testTarget(
-            name: "Licensing Checkout Tests",
-            dependencies: [
-                .product(name: "Stripe Test Support", package: "stripe"),
-                .product(name: "Time", package: "time"),
-                .product(name: "Interface", package: "interface"),
-                .product(name: "Interface Test Support", package: "interface"),
-                .product(name: "HTTP Router", package: "http-router"),
-                .target(name: "Licensing"),
-                .target(name: "Licensing Schema"),
-                .target(name: "Licensing Store"),
-                .target(name: "Licensing Checkout"),
-                .target(name: "Licensing Sale"),
-                .product(name: "Stripe", package: "stripe"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "HTTP", package: "http-router"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "SQLite", package: "sqlite"),
                 .product(name: "SQL Migrations", package: "sql"),
             ]
