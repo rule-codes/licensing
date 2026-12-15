@@ -1,5 +1,6 @@
-import Foundation
 import ISO_9075_Information_Schema
+import Licensing
+import Licensing_SQL
 import Licensing_Schema
 import SQL
 import SQL_Migrations
@@ -8,26 +9,68 @@ import SQLite
 import Testing
 
 @Suite struct `Licensing_Schema Tests` {
-    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    static let deployed = [
+        "Grants 7c720d59e3e7e48de09e142bce9d8bcec50de9ab04ba8c4d28fdcce5856a492e",
+        "Receipts 4ef8b50960b076b5288660e869f496b0f13b7b0f046828a138ab7c2e3059e990",
+        "Grant holders 09b96a5d459ee359ae26628571e24d9b0169d57bf43b881b5ca58cb14e7ec2d8",
+        "Grant reminders f294e1ae7eeb0eb36b822890798bbd8ebe5f097aa3cf089afa138cfbce330b91",
+        "Subscriptions 9acb47a0164b10652d61f391084d4336684781a2733dd85f06b1bbe62bf23443",
+    ]
 
-    @Test func `the lock names every migration in the order it runs, and none has changed since`() async throws {
-        let locked = try String(contentsOf: Self.root.appendingPathComponent("Sources/Licensing Schema/Migrations.lock"), encoding: .utf8)
+    @Test func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
         let migrator: SQL.Migrator<SQL.Recording> = Licensing_Schema.migrator()
-        let violations = try await Laws.violations(of: migrator, locked: locked)
+        let violations = try await Laws.violations(of: migrator, locked: Self.deployed.joined(separator: "\n") + "\n")
         let lock = try await Laws.lock(of: migrator)
-        #expect(violations.isEmpty, "Migrations.lock should read:\n\(lock)")
+        #expect(violations.isEmpty, "a schema change is a new migration; the migrations now read:\n\(lock)")
     }
 
-    @Test func `a fresh SQLite database holds the recorded schema`() async throws {
+    @Test func `a fresh SQLite database holds the tables the records read and write`() async throws {
         let database = try SQLite.Database()
         try await Licensing_Schema.migrate(database)
-        let schema = try await database.schema()
-        let snapshot = Self.root.appendingPathComponent("Tests/Licensing Schema Tests/__Snapshots__/schema.txt")
-        let recorded = try String(contentsOf: snapshot, encoding: .utf8)
-        let violations = Laws.violations(of: schema, snapshot: recorded, ignoring: ["_sql_migrations"])
-        if !violations.isEmpty {
-            try ISO.`9075`.Schema(tables: schema.tables.filter { $0.name != "_sql_migrations" }).description.write(to: snapshot, atomically: true, encoding: .utf8)
-        }
-        #expect(violations.isEmpty, "the schema changed: __Snapshots__/schema.txt is re-recorded; commit it")
+        let migrated = try await database.schema().tables.filter { $0.name != "_sql_migrations" }
+        let declared = [
+            Self.table(of: Licensing.Grant.Record.self),
+            Self.table(of: Licensing.Receipt.Record.self),
+            Self.table(of: Licensing.Subscription.Record.self),
+            Self.table(of: Licensing.Usage.Record.self),
+        ]
+        #expect(Self.sorted(migrated) == Self.sorted(declared))
     }
 }
+
+extension `Licensing_Schema Tests` {
+    struct Table: Equatable, CustomStringConvertible {
+        let name: String
+        let columns: [Column]
+
+        var description: String {
+            (["TABLE \(name)"] + columns.map { "  \($0.name)\($0.nullable ? "" : " NOT NULL")" }).joined(separator: "\n")
+        }
+    }
+
+    struct Column: Equatable {
+        let name: String
+        let nullable: Bool
+    }
+
+    static func table<Record: SQL.Table>(of record: Record.Type) -> Table {
+        Table(
+            name: Record.tableName,
+            columns: Record.TableColumns.all.map { column in
+                Column(name: column.name, nullable: column.keyPath.map { type(of: $0).valueType is any Wrapping.Type } ?? true)
+            }
+        )
+    }
+
+    static func sorted(_ tables: [ISO.`9075`.Schema.Table]) -> [Table] {
+        sorted(tables.map { Table(name: $0.name, columns: $0.columns.map { Column(name: $0.name, nullable: $0.nullable) }) })
+    }
+
+    static func sorted(_ tables: [Table]) -> [Table] {
+        tables.map { Table(name: $0.name, columns: $0.columns.sorted { $0.name < $1.name }) }.sorted { $0.name < $1.name }
+    }
+}
+
+private protocol Wrapping {}
+
+extension Optional: Wrapping {}

@@ -87,8 +87,7 @@ let package = Package(
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "SQL Migrations", package: "sql"),
-            ],
-            exclude: ["Migrations.lock"]
+            ]
         ),
         .target(
             name: "Licensing Store",
@@ -111,14 +110,14 @@ let package = Package(
         .testTarget(
             name: "Licensing Schema Tests",
             dependencies: [
+                .target(name: "Licensing SQL"),
                 .target(name: "Licensing Schema"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQLite", package: "sqlite"),
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
-            ],
-            exclude: ["__Snapshots__"]
+            ]
         ),
         .testTarget(
             name: "Licensing Sale Tests",
