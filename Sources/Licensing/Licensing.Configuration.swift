@@ -1,13 +1,13 @@
 import Byte
-public import Crypto
 public import IETF_RFC_3986
 import IETF_RFC_4648
+public import IETF_RFC_8032
 
 extension Licensing {
     public struct Configuration: Sendable {
         public var product: String
         public private(set) var compiled: Build
-        public private(set) var keys: [Curve25519.Signing.PublicKey]
+        public private(set) var keys: [IETF.RFC.`8032`.Ed25519.PublicKey]
         public var build: Licensing.Build
         public var trial: Duration
         public private(set) var purchase: IETF.RFC.`3986`.URI
@@ -17,8 +17,8 @@ extension Licensing {
 
         public init(
             product: String,
-            live: Curve25519.Signing.PublicKey,
-            sandbox: Curve25519.Signing.PublicKey,
+            live: IETF.RFC.`8032`.Ed25519.PublicKey,
+            sandbox: IETF.RFC.`8032`.Ed25519.PublicKey,
             _ compiled: Build,
             build: Licensing.Build,
             trial: Duration,
@@ -27,7 +27,7 @@ extension Licensing {
             support: IETF.RFC.`3986`.URI,
             upgrade: IETF.RFC.`3986`.URI? = nil
         ) throws(Refusal) {
-            guard Array(live.rawRepresentation) != Array(sandbox.rawRepresentation) else { throw .sandboxKey }
+            guard live != sandbox else { throw .sandboxKey }
             if compiled == .release, Self.sandbox(purchase) { throw .sandboxPurchase(purchase) }
             self.product = product
             self.compiled = compiled
@@ -71,15 +71,13 @@ extension Licensing {
 }
 
 extension Licensing.Configuration {
-    static func key(_ base64: String) throws(Refusal) -> Curve25519.Signing.PublicKey {
-        guard let raw = IETF.RFC.`4648`.Base64.decode(base64)?.map(\.bitPattern),
-            // swift-linter:disable:next try optional
-            // REASON: Curve25519.Signing.PublicKey(rawRepresentation:) throws untyped (swift-crypto), so no typed catch can name its error.
-            let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw)
-        else {
+    static func key(_ base64: String) throws(Refusal) -> IETF.RFC.`8032`.Ed25519.PublicKey {
+        guard let raw = IETF.RFC.`4648`.Base64.decode(base64)?.map(\.bitPattern) else { throw .key(base64) }
+        do throws(IETF.RFC.`8032`.Ed25519.Error) {
+            return try IETF.RFC.`8032`.Ed25519.PublicKey(rawRepresentation: raw)
+        } catch {
             throw .key(base64)
         }
-        return key
     }
 
     static func sandbox(_ uri: IETF.RFC.`3986`.URI) -> Bool {

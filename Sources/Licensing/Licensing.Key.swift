@@ -1,7 +1,7 @@
 import ASCII
 import Byte
-public import Crypto
 import IETF_RFC_4648
+public import IETF_RFC_8032
 import IETF_RFC_8259
 
 extension Licensing {
@@ -21,12 +21,9 @@ extension Licensing.Key: CustomStringConvertible {
 }
 
 extension Licensing.Key {
-    public init(signing license: Licensing.License, with key: Curve25519.Signing.PrivateKey) throws(Unsigned) {
+    public init(signing license: Licensing.License, with key: IETF.RFC.`8032`.Ed25519.PrivateKey) {
         let payload = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(license), options: .init(sortKeys: true))
-        // swift-linter:disable:next try optional
-        // REASON: Curve25519.Signing.PrivateKey.signature(for:) throws untyped (swift-crypto), so no typed catch can name its error.
-        guard let signature = try? key.signature(for: payload) else { throw Unsigned() }
-        self.init(payload: payload, signature: Array(signature))
+        self.init(payload: payload, signature: key.signature(for: payload).rawRepresentation)
     }
 
     public init(_ text: String) throws(Licensing.Failure) {
@@ -38,12 +35,12 @@ extension Licensing.Key {
         self.init(payload: payload, signature: signature)
     }
 
-    public func license(verifiedWith key: Curve25519.Signing.PublicKey, product: String) throws(Licensing.Failure) -> Licensing.License {
+    public func license(verifiedWith key: IETF.RFC.`8032`.Ed25519.PublicKey, product: String) throws(Licensing.Failure) -> Licensing.License {
         try Licensing.License(self, verifiedWith: key, product: product)
     }
 
     public func license(
-        verifiedWith key: Curve25519.Signing.PublicKey,
+        verifiedWith key: IETF.RFC.`8032`.Ed25519.PublicKey,
         product: String,
         build: Licensing.Build
     ) throws(Licensing.Failure) -> Licensing.License {

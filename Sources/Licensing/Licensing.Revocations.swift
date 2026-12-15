@@ -1,5 +1,5 @@
 import Byte
-public import Crypto
+public import IETF_RFC_8032
 public import IETF_RFC_8259
 public import Time
 
@@ -35,7 +35,7 @@ extension Licensing.Revocations {
         self.init(issued: Time.Instant(secondsSinceUnixEpoch: issued), purchases: ids)
     }
 
-    public init(_ text: String, verifiedWith keys: [Curve25519.Signing.PublicKey]) throws(Licensing.Failure) {
+    public init(_ text: String, verifiedWith keys: [IETF.RFC.`8032`.Ed25519.PublicKey]) throws(Licensing.Failure) {
         let signed = try Licensing.Key(text)
         guard keys.contains(where: { $0.isValidSignature(signed.signature, for: signed.payload) }) else { throw .forged }
         let value: IETF.RFC.`8259`.Value
@@ -52,17 +52,14 @@ extension Licensing.Revocations {
         try self.init(text, verifiedWith: configuration.keys)
     }
 
-    public func signed(with key: Curve25519.Signing.PrivateKey) throws(Licensing.Key.Unsigned) -> String {
+    public func signed(with key: IETF.RFC.`8032`.Ed25519.PrivateKey) -> String {
         let value: IETF.RFC.`8259`.Value = [
             "kind": .string("revocations"),
             "issued": .number(IETF.RFC.`8259`.Number(Int(issued.seconds))),
             "purchases": .array(IETF.RFC.`8259`.Array(purchases.sorted().map(IETF.RFC.`8259`.Value.string))),
         ]
         let payload = IETF.RFC.`8259`.Encode.encode(value, options: .init(sortKeys: true))
-        // swift-linter:disable:next try optional
-        // REASON: Curve25519.Signing.PrivateKey.signature(for:) throws untyped (swift-crypto), so no typed catch can name its error.
-        guard let signature = try? key.signature(for: payload) else { throw Licensing.Key.Unsigned() }
-        return Licensing.Key(payload: payload, signature: Array(signature)).description
+        return Licensing.Key(payload: payload, signature: key.signature(for: payload).rawRepresentation).description
     }
 
     static func revokes(_ revocations: Self, _ license: Licensing.License) -> Bool {

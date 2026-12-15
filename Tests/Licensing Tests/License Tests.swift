@@ -1,10 +1,10 @@
 import ASCII
 import Byte
-import Crypto
 import Email
 import IETF_RFC_3986
 import IETF_RFC_4648
 import IETF_RFC_6531
+import IETF_RFC_8032
 import IETF_RFC_8259
 import ISO_8601
 import Licensing
@@ -14,7 +14,7 @@ import Time
 private let buyer = Licensing.Email("buyer@example.com")
 
 @Suite struct `License Tests` {
-    static let key = Curve25519.Signing.PrivateKey()
+    static let key = signer(1)
     static let license = Licensing.License(
         product: "ledger",
         email: buyer,
@@ -35,14 +35,14 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a signed key reads back as its license, through the line breaks of an email`() throws {
-        let text = try Licensing.Key(signing: Self.license, with: Self.key).description
+        let text = Licensing.Key(signing: Self.license, with: Self.key).description
         let pasted = String(text.prefix(30)) + "\n  " + String(text.dropFirst(30)) + "\n"
         let license = try Licensing.Key(pasted).license(verifiedWith: Self.key.publicKey, product: "ledger", build: Licensing.Build(version: "20270101")!)
         #expect(license == Self.license)
     }
 
     @Test func `an altered key is forged`() throws {
-        var key = try Licensing.Key(signing: Self.license, with: Self.key)
+        var key = Licensing.Key(signing: Self.license, with: Self.key)
         var other = Self.license
         other.updatesUntil = ISO.`8601`.CalendarDate(extended: "2099-01-01")!
         key.payload = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(other))
@@ -50,12 +50,12 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a key signed by another key is forged`() throws {
-        let key = try Licensing.Key(signing: Self.license, with: Curve25519.Signing.PrivateKey())
+        let key = Licensing.Key(signing: Self.license, with: signer(2))
         #expect(throws: Licensing.Failure.forged) { try key.license(verifiedWith: Self.key.publicKey, product: "ledger") }
     }
 
     @Test func `a genuine key for another product or an older window is refused`() throws {
-        let key = try Licensing.Key(signing: Self.license, with: Self.key)
+        let key = Licensing.Key(signing: Self.license, with: Self.key)
         #expect(throws: Licensing.Failure.otherProduct("ledger")) { try key.license(verifiedWith: Self.key.publicKey, product: "almanac") }
         #expect(throws: Licensing.Failure.expired(updatesUntil: ISO.`8601`.CalendarDate(extended: "2027-10-30")!)) {
             try key.license(verifiedWith: Self.key.publicKey, product: "ledger", build: Licensing.Build(version: "20280101")!)
@@ -63,9 +63,34 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a key pasted in standard base64 reads as the key it was sent as`() throws {
-        let sent = try Licensing.Key(signing: Self.license, with: Self.key)
+        let sent = Licensing.Key(signing: Self.license, with: Self.key)
         let standard = String(sent.description.map { $0 == "-" ? "+" : $0 == "_" ? "/" : $0 })
         #expect(try Licensing.Key(standard) == sent)
+    }
+
+    @Test func `a key that swift-crypto signed keeps verifying`() throws {
+        let live = "GX9rI+FshTLGq8g4+s1ep4m+DHaykgM0A5v6iz02jWE="
+        let text = """
+            eyJlZGl0aW9uIjoic3RhbmRhcmQiLCJlbWFpbCI6ImJ1eWVyQGV4YW1wbGUuY29tIiwiaXNzdWVkIjoiMjAyNi0xMC0zMCIsInByb2R1Y3QiOiJsZWRnZXIi\
+            LCJwdXJjaGFzZSI6ImNzX2xpdmVfMSIsInVwZGF0ZXNVbnRpbCI6IjIwMjctMTAtMzAifQ.qgD7qXGcNO2_eA3msNokRqLUW8-9DWU6EEmgiA-R7A1yWOYap\
+            MOzfD_lzaDUnJSpcmp2_PngQ7_6fpS_VwbgBQ
+            """
+        let configuration = try Licensing.Configuration(
+            product: "ledger",
+            live: live,
+            sandbox: String(decoding: IETF.RFC.`4648`.Base64.encode(signer(4).publicKey.rawRepresentation.map(Byte.init(bitPattern:)), padding: .included).map(\.underlying), as: UTF8.self),
+            .release,
+            build: Licensing.Build(version: "20261101")!,
+            trial: .seconds(14 * 86_400),
+            purchase: try IETF.RFC.`3986`.URI("https://buy.stripe.com/live_1"),
+            resend: try IETF.RFC.`3986`.URI("https://coenttb.com/licenses/resend"),
+            support: try IETF.RFC.`3986`.URI("mailto:help@example.com")
+        )
+        let license = try configuration.license(Licensing.Key(text))
+        #expect(license.purchase == "cs_live_1")
+        #expect(license.updatesUntil.extended == "2027-10-30")
+        #expect(configuration.keys == [signer(0x2A).publicKey])
+        #expect(Licensing.Key(signing: license, with: signer(0x2A)) == (try Licensing.Key(text)))
     }
 
     @Test func `text that is no key is malformed`() {
@@ -75,13 +100,13 @@ private let buyer = Licensing.Email("buyer@example.com")
 }
 
 @Suite struct `Status Tests` {
-    static let key = Curve25519.Signing.PrivateKey()
-    static let sandbox = Curve25519.Signing.PrivateKey()
+    static let key = signer(3)
+    static let sandbox = signer(4)
     static let now = Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)
     static let configuration = try! Self.configuration(.release)
     static func configuration(
         _ compiled: Licensing.Configuration.Build,
-        live: Curve25519.Signing.PublicKey = key.publicKey,
+        live: IETF.RFC.`8032`.Ed25519.PublicKey = key.publicKey,
         purchase: String = "https://buy.stripe.com/live_1"
     ) throws(Licensing.Configuration.Refusal) -> Licensing.Configuration {
         try Licensing.Configuration(
@@ -105,14 +130,14 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a kept key that covers this build licenses the app, even after the trial`() throws {
-        let key = try Licensing.Key(signing: Self.license, with: Self.key).description
+        let key = Licensing.Key(signing: Self.license, with: Self.key).description
         #expect(Licensing.Status(Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .licensed(Self.license))
     }
 
     @Test func `a kept key that no longer covers this build says why once the trial is over`() throws {
         var configuration = Self.configuration
         configuration.build = Licensing.Build(version: "20280101")!
-        let key = try Licensing.Key(signing: Self.license, with: Self.key).description
+        let key = Licensing.Key(signing: Self.license, with: Self.key).description
         #expect(
             Licensing.Status(configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now)
                 == .expired(.expired(updatesUntil: ISO.`8601`.CalendarDate(extended: "2027-10-30")!))
@@ -124,7 +149,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a debug build trusts the sandbox key as well, a release build only the live key`() throws {
-        let key = try Licensing.Key(signing: Self.license, with: Self.sandbox).description
+        let key = Licensing.Key(signing: Self.license, with: Self.sandbox).description
         #expect(Licensing.Status(try Self.configuration(.debug), key: key, trialStart: Self.now, now: Self.now) == .licensed(Self.license))
         #expect(Licensing.Status(Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .expired(.forged))
     }
@@ -175,7 +200,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `what is signed stays the payload as it has always been written`() throws {
-        let payload = try Licensing.Key(signing: `License Tests`.license, with: `License Tests`.key).payload
+        let payload = Licensing.Key(signing: `License Tests`.license, with: `License Tests`.key).payload
         #expect(
             String(decoding: payload, as: UTF8.self)
                 == #"{"edition":"standard","email":"buyer@example.com","issued":"2026-10-30","product":"ledger","purchase":"cs_test_1","updatesUntil":"2027-10-30"}"#
@@ -198,7 +223,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a license read from its payload is the license signed`() throws {
-        let payload = try Licensing.Key(signing: `License Tests`.license, with: `License Tests`.key).payload
+        let payload = Licensing.Key(signing: `License Tests`.license, with: `License Tests`.key).payload
         #expect(Licensing.License(try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: payload))) == `License Tests`.license)
     }
 

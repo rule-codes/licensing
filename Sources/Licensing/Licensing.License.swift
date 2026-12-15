@@ -1,5 +1,5 @@
 import Byte
-public import Crypto
+public import IETF_RFC_8032
 import IETF_RFC_8259
 public import ISO_8601
 public import Time
@@ -56,7 +56,7 @@ extension Licensing.License {
         }
     }
 
-    public init(_ key: Licensing.Key, verifiedWith verifier: Curve25519.Signing.PublicKey, product: String) throws(Licensing.Failure) {
+    public init(_ key: Licensing.Key, verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey, product: String) throws(Licensing.Failure) {
         guard verifier.isValidSignature(key.signature, for: key.payload) else { throw .forged }
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
@@ -71,7 +71,7 @@ extension Licensing.License {
 
     public init(
         _ key: Licensing.Key,
-        verifiedWith verifier: Curve25519.Signing.PublicKey,
+        verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey,
         product: String,
         build: Licensing.Build
     ) throws(Licensing.Failure) {
