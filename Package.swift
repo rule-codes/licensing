@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "Licensing Schema", targets: ["Licensing Schema"]),
         .library(name: "Licensing Store", targets: ["Licensing Store"]),
         .library(name: "Licensing Sale", targets: ["Licensing Sale"]),
+        .library(name: "Licensing Acknowledgements", targets: ["Licensing Acknowledgements"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-8032", branch: "main"),
@@ -38,6 +39,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
         .package(url: "https://github.com/rule-codes/sqlite", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/package", branch: "main"),
+        .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
     ],
     targets: [
         .target(
@@ -105,6 +108,23 @@ let package = Package(
             dependencies: [
                 .target(name: "Licensing"),
                 .product(name: "Time", package: "time"),
+            ]
+        ),
+        // The open-source software a product ships, from its package graph, with the texts it must carry.
+        .target(
+            name: "Licensing Acknowledgements",
+            dependencies: [
+                .target(name: "Licensing"),
+                .product(name: "Package", package: "package"),
+                .product(name: "Package Manager Model", package: "package-manager"),
+            ]
+        ),
+        .testTarget(
+            name: "Licensing Acknowledgements Tests",
+            dependencies: [
+                .target(name: "Licensing Acknowledgements"),
+                .product(name: "Package", package: "package"),
+                .product(name: "Package Manager Model", package: "package-manager"),
             ]
         ),
         .testTarget(
