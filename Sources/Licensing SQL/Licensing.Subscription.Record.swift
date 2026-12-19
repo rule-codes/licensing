@@ -1,7 +1,7 @@
 public import Licensing
 public import SQL
 import SQL_Macros
-package import Time
+public import Time
 
 extension Licensing.Subscription {
     @Table("subscriptions")
@@ -10,22 +10,22 @@ extension Licensing.Subscription {
         public let holder: Swift.String
         public let customer: Swift.String
         public let price: Swift.String
-        public let since: Swift.Int
+        @Column(as: Licensing.Seconds.self) public let since: Time.Instant
         public let test: Swift.Bool
-        public let until: Swift.Int?
-        public let opened: Swift.Int?
-        public let closed: Swift.Int?
+        @Column(as: Licensing.Seconds?.self) public let until: Time.Instant?
+        @Column(as: Licensing.Seconds?.self) public let opened: Time.Instant?
+        @Column(as: Licensing.Seconds?.self) public let closed: Time.Instant?
 
         package init(
             id: Swift.String,
             holder: Swift.String,
             customer: Swift.String,
             price: Swift.String,
-            since: Swift.Int,
+            since: Time.Instant,
             test: Swift.Bool,
-            until: Swift.Int?,
-            opened: Swift.Int?,
-            closed: Swift.Int?
+            until: Time.Instant?,
+            opened: Time.Instant?,
+            closed: Time.Instant?
         ) {
             self.id = id
             self.holder = holder
@@ -47,11 +47,11 @@ extension Licensing.Subscription.Record {
             holder: subscription.holder,
             customer: subscription.customer,
             price: subscription.price,
-            since: Swift.Int(subscription.since.seconds),
+            since: subscription.since,
             test: subscription.test,
-            until: subscription.until.map { Swift.Int($0.seconds) },
-            opened: subscription.opened.map { Swift.Int($0.seconds) },
-            closed: subscription.closed.map { Swift.Int($0.seconds) }
+            until: subscription.until,
+            opened: subscription.opened,
+            closed: subscription.closed
         )
     }
 
@@ -64,15 +64,15 @@ extension Licensing.Subscription.Record {
     }
 
     package static func ending(_ id: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
-        Self.where { $0.id.eq(id) && $0.until.is(nil) }.update { $0.until = #bind(Swift.Int?.some(Swift.Int(moment.seconds))) }
+        Self.where { $0.id.eq(id) && $0.until.is(nil) }.update { $0.until = #bind(Time.Instant?.some(moment)) }
     }
 
     package static func opening(_ id: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
-        Self.where { $0.id.eq(id) }.update { $0.opened = #bind(Swift.Int?.some(Swift.Int(moment.seconds))) }
+        Self.where { $0.id.eq(id) }.update { $0.opened = #bind(Time.Instant?.some(moment)) }
     }
 
     package static func closing(_ id: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
-        Self.where { $0.id.eq(id) }.update { $0.closed = #bind(Swift.Int?.some(Swift.Int(moment.seconds))) }
+        Self.where { $0.id.eq(id) }.update { $0.closed = #bind(Time.Instant?.some(moment)) }
     }
 }
 
@@ -83,11 +83,11 @@ extension Licensing.Subscription {
             holder: record.holder,
             customer: record.customer,
             price: record.price,
-            since: .init(secondsSinceUnixEpoch: Swift.Int64(record.since)),
+            since: record.since,
             test: record.test,
-            until: record.until.map { .init(secondsSinceUnixEpoch: Swift.Int64($0)) },
-            opened: record.opened.map { .init(secondsSinceUnixEpoch: Swift.Int64($0)) },
-            closed: record.closed.map { .init(secondsSinceUnixEpoch: Swift.Int64($0)) }
+            until: record.until,
+            opened: record.opened,
+            closed: record.closed
         )
     }
 }

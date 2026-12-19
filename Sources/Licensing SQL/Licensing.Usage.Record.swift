@@ -2,7 +2,7 @@ import Cardinal
 public import Licensing
 public import SQL
 import SQL_Macros
-package import Time
+public import Time
 
 extension Licensing.Usage {
     @Table("usage")
@@ -12,9 +12,9 @@ extension Licensing.Usage {
         public let units: Swift.Int
         public let subscription: Swift.String
         public let customer: Swift.String
-        public let sent: Swift.Int?
+        @Column(as: Licensing.Seconds?.self) public let sent: Time.Instant?
 
-        package init(holder: Swift.String, day: Swift.Int, units: Swift.Int, subscription: Swift.String, customer: Swift.String, sent: Swift.Int?) {
+        package init(holder: Swift.String, day: Swift.Int, units: Swift.Int, subscription: Swift.String, customer: Swift.String, sent: Time.Instant?) {
             self.holder = holder
             self.day = day
             self.units = units
@@ -33,7 +33,7 @@ extension Licensing.Usage.Record {
             units: Swift.Int(clamping: report.usage.units),
             subscription: report.subscription,
             customer: report.customer,
-            sent: report.sent.map { Swift.Int($0.seconds) }
+            sent: report.sent
         )
     }
 
@@ -42,7 +42,7 @@ extension Licensing.Usage.Record {
     }
 
     package static func sending(_ holder: Swift.String, over day: Licensing.Usage.Day, at moment: Time.Instant) -> some SQL.Statement<()> {
-        Self.where { $0.holder.eq(holder) && $0.day.eq(day.number) }.update { $0.sent = #bind(Swift.Int?.some(Swift.Int(moment.seconds))) }
+        Self.where { $0.holder.eq(holder) && $0.day.eq(day.number) }.update { $0.sent = #bind(Time.Instant?.some(moment)) }
     }
 }
 
@@ -52,7 +52,7 @@ extension Licensing.Usage.Report {
             usage: .init(holder: record.holder, day: .init(number: record.day), units: Cardinal(Swift.UInt(clamping: record.units))),
             subscription: record.subscription,
             customer: record.customer,
-            sent: record.sent.map { .init(secondsSinceUnixEpoch: Swift.Int64($0)) }
+            sent: record.sent
         )
     }
 }
