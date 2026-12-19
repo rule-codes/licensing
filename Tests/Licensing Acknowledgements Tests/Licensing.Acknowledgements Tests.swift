@@ -71,4 +71,48 @@ struct `Licensing.Acknowledgements Tests` {
         )
         #expect(notices.page.contains("&lt;b&gt; &amp; &lt;/b&gt;"))
     }
+
+    @Test
+    func `the bill of materials lists each shipped package as a CycloneDX component`() {
+        let notices = Licensing.Acknowledgements(
+            name: "Ex\"ample",
+            entries: [
+                .init(identity: Self.id("swift-log"), license: .apache2, licenses: ["Apache License\nVersion 2.0"]),
+                .init(identity: Self.id("sparkle"), license: .mit, licenses: []),
+                .init(identity: Self.id("mystery"), license: .missing, licenses: []),
+            ]
+        )
+        #expect(
+            notices.sbom == """
+                {
+                  "bomFormat": "CycloneDX",
+                  "specVersion": "1.6",
+                  "version": 1,
+                  "metadata": {
+                    "component": {"type": "application", "name": "Ex\\"ample"}
+                  },
+                  "components": [
+                    {
+                      "type": "library",
+                      "bom-ref": "mystery",
+                      "name": "mystery"
+                    },
+                    {
+                      "type": "library",
+                      "bom-ref": "sparkle",
+                      "name": "sparkle",
+                      "licenses": [{"license": {"id": "MIT"}}]
+                    },
+                    {
+                      "type": "library",
+                      "bom-ref": "swift-log",
+                      "name": "swift-log",
+                      "licenses": [{"license": {"id": "Apache-2.0"}}]
+                    }
+                  ]
+                }
+
+                """
+        )
+    }
 }

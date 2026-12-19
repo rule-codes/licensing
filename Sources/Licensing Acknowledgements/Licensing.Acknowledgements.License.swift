@@ -39,3 +39,13 @@ extension Licensing.Acknowledgements.License {
         }
     }
 }
+
+extension Licensing.Acknowledgements.License {
+    public var spdx: Swift.String? {
+        switch self {
+        case .apache2: "Apache-2.0"
+        case .mit: "MIT"
+        case .bsd, .unrecognized, .missing, .pending: nil
+        }
+    }
+}
