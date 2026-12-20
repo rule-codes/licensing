@@ -1,6 +1,7 @@
 public import Licensing
 public import SQL
 import SQL_Macros
+public import Time
 
 extension Licensing.Grant {
     @Table("grants")
@@ -13,17 +14,17 @@ extension Licensing.Grant {
         public let term: Swift.String
         public let amount: Swift.Int
         public let currency: Swift.String
-        public let since: Swift.Int
+        @Column(as: Licensing.Seconds.self) public let since: Time.Instant
         public let subscription: Swift.String?
         public let test: Swift.Bool
         public let scope: Swift.String?
-        public let until: Swift.Int?
+        @Column(as: Licensing.Seconds?.self) public let until: Time.Instant?
         public let dependencies: Swift.String
-        public let mailed: Swift.Int?
-        public let ended: Swift.Int?
+        @Column(as: Licensing.Seconds?.self) public let mailed: Time.Instant?
+        @Column(as: Licensing.Seconds?.self) public let ended: Time.Instant?
         public let holder: Swift.String?
         public let customer: Swift.String?
-        public let reminded: Swift.Int?
+        @Column(as: Licensing.Seconds?.self) public let reminded: Time.Instant?
 
         package init(
             payment: Swift.String,
@@ -34,17 +35,17 @@ extension Licensing.Grant {
             term: Swift.String,
             amount: Swift.Int,
             currency: Swift.String,
-            since: Swift.Int,
+            since: Time.Instant,
             subscription: Swift.String?,
             test: Swift.Bool,
             scope: Swift.String?,
-            until: Swift.Int?,
+            until: Time.Instant?,
             dependencies: Swift.String,
-            mailed: Swift.Int?,
-            ended: Swift.Int?,
+            mailed: Time.Instant?,
+            ended: Time.Instant?,
             holder: Swift.String?,
             customer: Swift.String?,
-            reminded: Swift.Int?
+            reminded: Time.Instant?
         ) {
             self.reminded = reminded
             self.holder = holder
@@ -80,17 +81,17 @@ extension Licensing.Grant.Record {
             term: grant.term.rawValue,
             amount: grant.amount,
             currency: grant.currency,
-            since: grant.since,
+            since: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(grant.since)),
             subscription: grant.subscription,
             test: grant.test,
             scope: grant.scope,
-            until: grant.until,
+            until: grant.until.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
             dependencies: grant.dependencies.joined(separator: "\n"),
-            mailed: grant.mailed,
-            ended: grant.ended,
+            mailed: grant.mailed.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
+            ended: grant.ended.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
             holder: grant.holder,
             customer: grant.customer,
-            reminded: grant.reminded
+            reminded: grant.reminded.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) }
         )
     }
 
@@ -106,8 +107,8 @@ extension Licensing.Grant.Record {
         Self.where { $0.subscription.eq(subscription) }
     }
 
-    package static func mailing(_ payment: Swift.String, at moment: Swift.Int) -> some SQL.Statement<()> {
-        Self.where { $0.payment.eq(payment) }.update { $0.mailed = #bind(moment) }
+    package static func mailing(_ payment: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
+        Self.where { $0.payment.eq(payment) }.update { $0.mailed = #bind(Time.Instant?.some(moment)) }
     }
 
     package static func depending(_ payment: Swift.String, on dependencies: [Swift.String]) -> some SQL.Statement<()> {
@@ -115,19 +116,19 @@ extension Licensing.Grant.Record {
         return Self.where { $0.payment.eq(payment) }.update { $0.dependencies = #bind(lines) }
     }
 
-    package static func extending(_ payment: Swift.String, until: Swift.Int) -> some SQL.Statement<()> {
+    package static func extending(_ payment: Swift.String, until: Time.Instant) -> some SQL.Statement<()> {
         Self.where { $0.payment.eq(payment) }.update {
-            $0.until = #bind(until)
-            $0.reminded = #bind(Swift.Int?.none)
+            $0.until = #bind(Time.Instant?.some(until))
+            $0.reminded = #bind(Time.Instant?.none)
         }
     }
 
-    package static func reminding(_ payment: Swift.String, at moment: Swift.Int) -> some SQL.Statement<()> {
-        Self.where { $0.payment.eq(payment) }.update { $0.reminded = #bind(moment) }
+    package static func reminding(_ payment: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
+        Self.where { $0.payment.eq(payment) }.update { $0.reminded = #bind(Time.Instant?.some(moment)) }
     }
 
-    package static func ending(_ payment: Swift.String, at moment: Swift.Int) -> some SQL.Statement<()> {
-        Self.where { $0.payment.eq(payment) }.update { $0.ended = #bind(moment) }
+    package static func ending(_ payment: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
+        Self.where { $0.payment.eq(payment) }.update { $0.ended = #bind(Time.Instant?.some(moment)) }
     }
 }
 
@@ -141,18 +142,18 @@ extension Licensing.Grant {
             term: Term(rawValue: record.term) ?? .once,
             amount: record.amount,
             currency: record.currency,
-            since: record.since,
+            since: Swift.Int(record.since.seconds),
             payment: record.payment,
             subscription: record.subscription,
             test: record.test,
             scope: record.scope,
-            until: record.until,
+            until: record.until.map { Swift.Int($0.seconds) },
             dependencies: record.dependencies.split(separator: "\n").map(Swift.String.init),
-            mailed: record.mailed,
-            ended: record.ended,
+            mailed: record.mailed.map { Swift.Int($0.seconds) },
+            ended: record.ended.map { Swift.Int($0.seconds) },
             holder: record.holder,
             customer: record.customer
         )
-        self.reminded = record.reminded
+        self.reminded = record.reminded.map { Swift.Int($0.seconds) }
     }
 }

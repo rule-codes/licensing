@@ -147,6 +147,8 @@ let package = Package(
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQLite", package: "sqlite"),
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+                .product(name: "Time", package: "time"),
             ]
         ),
         .testTarget(

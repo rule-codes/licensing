@@ -1,6 +1,7 @@
 public import Licensing
 public import SQL
 import SQL_Macros
+public import Time
 
 extension Licensing.Receipt {
     @Table("receipts")
@@ -11,10 +12,10 @@ extension Licensing.Receipt {
         public let amount: Swift.Int
         public let tax: Swift.Int
         public let currency: Swift.String
-        public let moment: Swift.Int
+        @Column(as: Licensing.Seconds.self) public let moment: Time.Instant
         public let test: Swift.Bool
 
-        package init(id: Swift.String, payment: Swift.String?, subscription: Swift.String?, amount: Swift.Int, tax: Swift.Int, currency: Swift.String, moment: Swift.Int, test: Swift.Bool) {
+        package init(id: Swift.String, payment: Swift.String?, subscription: Swift.String?, amount: Swift.Int, tax: Swift.Int, currency: Swift.String, moment: Time.Instant, test: Swift.Bool) {
             self.id = id
             self.payment = payment
             self.subscription = subscription
@@ -36,7 +37,7 @@ extension Licensing.Receipt.Record {
             amount: receipt.amount,
             tax: receipt.tax,
             currency: receipt.currency,
-            moment: receipt.moment,
+            moment: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(receipt.moment)),
             test: receipt.test
         )
     }
@@ -55,7 +56,7 @@ extension Licensing.Receipt {
             amount: record.amount,
             tax: record.tax,
             currency: record.currency,
-            moment: record.moment,
+            moment: Swift.Int(record.moment.seconds),
             test: record.test
         )
     }

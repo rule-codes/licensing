@@ -2,6 +2,7 @@ public import ISO_9075_Call_Level_Interface
 public import Licensing
 import Licensing_SQL
 import SQL
+import Time
 
 extension Licensing.Grants {
     public init<Database: ISO.`9075`.Database>(_ database: Database) {
@@ -31,7 +32,7 @@ extension Licensing.Grants {
             mailed: { input throws(Licensing.Unavailable) in
                 let (payment, moment) = (input.payment, input.moment)
                 try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
-                    try Licensing.Grant.Record.mailing(payment, at: moment).execute(connection)
+                    try Licensing.Grant.Record.mailing(payment, at: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(moment))).execute(connection)
                 }
             },
             depends: { input throws(Licensing.Unavailable) in
@@ -68,7 +69,7 @@ extension Licensing.Grants {
                 let (payment, until) = (input.payment, input.until)
                 return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Licensing.Grant? in
                     guard let held = try Licensing.Grant.Record.of(payment).fetch.one(connection), held.amount == 0 else { return nil }
-                    try Licensing.Grant.Record.extending(payment, until: until).execute(connection)
+                    try Licensing.Grant.Record.extending(payment, until: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(until))).execute(connection)
                     var grant = Licensing.Grant(held)
                     grant.until = until
                     grant.reminded = nil
@@ -87,7 +88,7 @@ extension Licensing.Grants {
             reminded: { input throws(Licensing.Unavailable) in
                 let (payment, moment) = (input.payment, input.moment)
                 try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
-                    try Licensing.Grant.Record.reminding(payment, at: moment).execute(connection)
+                    try Licensing.Grant.Record.reminding(payment, at: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(moment))).execute(connection)
                 }
             },
             ended: { input throws(Licensing.Unavailable) in
@@ -95,7 +96,7 @@ extension Licensing.Grants {
                 return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Int in
                     let running = try Licensing.Grant.Record.renewed(by: subscription).fetch.all(connection).filter { $0.ended == nil }
                     for row in running {
-                        try Licensing.Grant.Record.ending(row.payment, at: moment).execute(connection)
+                        try Licensing.Grant.Record.ending(row.payment, at: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(moment))).execute(connection)
                     }
                     return running.count
                 }

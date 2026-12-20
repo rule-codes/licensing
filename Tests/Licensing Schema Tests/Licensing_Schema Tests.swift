@@ -56,7 +56,7 @@ extension `Licensing_Schema Tests` {
     static func table<Record: SQL.Table>(of record: Record.Type) -> Table {
         Table(
             name: Record.tableName,
-            columns: Record.TableColumns.all.map { column in
+            columns: Record.Definition.all.map { column in
                 Column(name: column.name, nullable: column.keyPath.map { type(of: $0).valueType is any Wrapping.Type } ?? true)
             }
         )
