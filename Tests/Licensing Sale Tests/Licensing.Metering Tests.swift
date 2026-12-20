@@ -64,7 +64,7 @@ import Time
 
     static func metering(acts: Acts = Acts(), asked: Asked = Asked()) async throws -> Licensing.Metering {
         let database = try SQLite.Database()
-        try await Licensing_Schema.migrate(database)
+        try await Licensing.Schema.migrate(database)
         return Licensing.Metering(
             subscriptions: Licensing.Subscriptions(database),
             meter: Licensing.Meter(

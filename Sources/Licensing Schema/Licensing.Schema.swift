@@ -3,9 +3,12 @@ public import SQL
 import SQL_Macros
 public import SQL_Migrations
 
-public enum Licensing_Schema {}
+extension Licensing {
 
-extension Licensing_Schema {
+    public enum Schema {}
+}
+
+extension Licensing.Schema {
     public static func migrator<Database: ISO.`9075`.Database>() -> SQL.Migrator<Database> {
         var migrator = SQL.Migrator<Database>()
         migrator.register("Grants") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in

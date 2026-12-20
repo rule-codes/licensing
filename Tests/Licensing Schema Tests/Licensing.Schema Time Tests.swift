@@ -7,7 +7,7 @@ import SQLite
 import Testing
 import Time
 
-@Suite(.timeLimit(.minutes(1))) struct `Licensing_Schema Time Tests` {
+@Suite(.timeLimit(.minutes(1))) struct `Licensing.Schema Time Tests` {
     static func instant(_ seconds: Int64) -> Time.Instant {
         Time.Instant(secondsSinceUnixEpoch: seconds)
     }
@@ -21,7 +21,7 @@ import Time
 
     @Test func `a grant's moments are stored as whole seconds and read back the same`() async throws {
         let database = try SQLite.Database()
-        try await Licensing_Schema.migrate(database)
+        try await Licensing.Schema.migrate(database)
         let record = Licensing.Grant.Record(
             payment: "p",
             number: "n",
@@ -57,7 +57,7 @@ import Time
 
     @Test func `a receipt's moment is stored as whole seconds and read back the same`() async throws {
         let database = try SQLite.Database()
-        try await Licensing_Schema.migrate(database)
+        try await Licensing.Schema.migrate(database)
         let record = Licensing.Receipt.Record(
             id: "r",
             payment: "p",

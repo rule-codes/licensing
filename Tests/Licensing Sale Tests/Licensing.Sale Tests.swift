@@ -63,7 +63,7 @@ import Testing
 
     static func sale(letters: Letters) async throws -> Licensing.Sale {
         let database = try SQLite.Database()
-        try await Licensing_Schema.migrate(database)
+        try await Licensing.Schema.migrate(database)
         return Licensing.Sale(
             grants: Licensing.Grants(database),
             checkout: checkout(),

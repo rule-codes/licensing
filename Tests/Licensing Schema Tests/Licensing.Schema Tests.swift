@@ -8,7 +8,7 @@ import SQL_Test_Support
 import SQLite
 import Testing
 
-@Suite struct `Licensing_Schema Tests` {
+@Suite struct `Licensing.Schema Tests` {
     static let deployed = [
         "Grants 7c720d59e3e7e48de09e142bce9d8bcec50de9ab04ba8c4d28fdcce5856a492e",
         "Receipts 4ef8b50960b076b5288660e869f496b0f13b7b0f046828a138ab7c2e3059e990",
@@ -18,7 +18,7 @@ import Testing
     ]
 
     @Test func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
-        let migrator: SQL.Migrator<SQL.Recording> = Licensing_Schema.migrator()
+        let migrator: SQL.Migrator<SQL.Recording> = Licensing.Schema.migrator()
         let violations = try await Laws.violations(of: migrator, locked: Self.deployed.joined(separator: "\n") + "\n")
         let lock = try await Laws.lock(of: migrator)
         #expect(violations.isEmpty, "a schema change is a new migration; the migrations now read:\n\(lock)")
@@ -26,7 +26,7 @@ import Testing
 
     @Test func `a fresh SQLite database holds the tables the records read and write`() async throws {
         let database = try SQLite.Database()
-        try await Licensing_Schema.migrate(database)
+        try await Licensing.Schema.migrate(database)
         let migrated = try await database.schema().tables.filter { $0.name != "_sql_migrations" }
         let declared = [
             Self.table(of: Licensing.Grant.Record.self),
@@ -38,7 +38,7 @@ import Testing
     }
 }
 
-extension `Licensing_Schema Tests` {
+extension `Licensing.Schema Tests` {
     struct Table: Equatable, CustomStringConvertible {
         let name: String
         let columns: [Column]
