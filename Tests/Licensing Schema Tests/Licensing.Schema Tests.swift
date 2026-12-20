@@ -17,14 +17,14 @@ import Testing
         "Subscriptions 9acb47a0164b10652d61f391084d4336684781a2733dd85f06b1bbe62bf23443",
     ]
 
-    @Test func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
         let migrator: SQL.Migrator<SQL.Recording> = Licensing.Schema.migrator()
         let violations = try await Laws.violations(of: migrator, locked: Self.deployed.joined(separator: "\n") + "\n")
         let lock = try await Laws.lock(of: migrator)
         #expect(violations.isEmpty, "a schema change is a new migration; the migrations now read:\n\(lock)")
     }
 
-    @Test func `a fresh SQLite database holds the tables the records read and write`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a fresh SQLite database holds the tables the records read and write`() async throws {
         let database = try SQLite.Database()
         try await Licensing.Schema.migrate(database)
         let migrated = try await database.schema().tables.filter { $0.name != "_sql_migrations" }

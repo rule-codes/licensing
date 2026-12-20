@@ -76,7 +76,7 @@ import Testing
         .init(body: Array(name.utf8), signature: signature, moment: moment)
     }
 
-    @Test func `a confirmed payment gives one licence and one letter, however often it is reported`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a confirmed payment gives one licence and one letter, however often it is reported`() async throws {
         let letters = Letters()
         let sale = try await Self.sale(letters: letters)
         let first = try await sale.receive(Self.delivery("paid"))
@@ -108,7 +108,7 @@ import Testing
         )
     }
 
-    @Test func `a letter that failed goes out when the payment is reported again`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a letter that failed goes out when the payment is reported again`() async throws {
         let letters = Letters()
         let sale = try await Self.sale(letters: letters)
         await letters.fail(true)
@@ -122,7 +122,7 @@ import Testing
         #expect(await letters.sent.count == 1)
     }
 
-    @Test func `a delivery the checkout refuses, cannot read or does not know gives nothing`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a delivery the checkout refuses, cannot read or does not know gives nothing`() async throws {
         let letters = Letters()
         let sale = try await Self.sale(letters: letters)
         await #expect(throws: Licensing.Sale.Failure.forged) { try await sale.receive(Self.delivery("paid", signature: nil)) }
@@ -133,7 +133,7 @@ import Testing
         #expect(try await sale.grants.grant(payment: Self.payment) == nil)
     }
 
-    @Test func `a licence given without a payment is kept and mailed once, with its scope and its end`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a licence given without a payment is kept and mailed once, with its scope and its end`() async throws {
         let letters = Letters()
         let sale = try await Self.sale(letters: letters)
         let gift = Licensing.Grant(
@@ -160,7 +160,7 @@ import Testing
         #expect(await letters.sent == [gift])
     }
 
-    @Test func `the end of a licence given without a payment moves, its holder is reminded once, and a paid one keeps its end`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `the end of a licence given without a payment moves, its holder is reminded once, and a paid one keeps its end`() async throws {
         let sale = try await Self.sale(letters: Letters())
         let gift = Licensing.Grant(
             number: Licensing.Grant.number("RC", for: "gift_holder_7"),
@@ -194,7 +194,7 @@ import Testing
         #expect(try await sale.grants.grant(payment: paid.payment) == paid)
     }
 
-    @Test func `a renewal that ends ends its licence, and a licence paid once has none`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a renewal that ends ends its licence, and a licence paid once has none`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
         _ = try await sale.receive(Self.delivery("once"))
@@ -205,7 +205,7 @@ import Testing
         #expect(try await sale.grants.grant(payment: "cs_test_once0001")?.ended == nil)
     }
 
-    @Test func `a purchase by an account gives that account the licence, with its customer`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a purchase by an account gives that account the licence, with its customer`() async throws {
         let sale = try await Self.sale(letters: Letters())
         guard case .granted(let grant) = try await sale.receive(Self.delivery("account")) else {
             Issue.record("not granted")
@@ -217,7 +217,7 @@ import Testing
         #expect(try await sale.grants.held(holder: "other@example.com").isEmpty)
     }
 
-    @Test func `a test payment gives no right, though its holder can still read it as a test purchase`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a test payment gives no right, though its holder can still read it as a test purchase`() async throws {
         let sale = try await Self.sale(letters: Letters())
         func grant(_ payment: String, test: Bool) -> Licensing.Grant {
             Licensing.Grant(
@@ -283,7 +283,7 @@ import Testing
         #expect(Licensing.Pool.statement(for: "grace", of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
     }
 
-    @Test func `a dependency list is read from Package.resolved and kept with the licence`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a dependency list is read from Package.resolved and kept with the licence`() async throws {
         let resolved = #"{"pins":[{"identity":"json","kind":"remoteSourceControl"},{"identity":"html"},{"identity":"json"}],"version":3}"#
         #expect(Licensing.Grant.dependencies(resolved: resolved) == ["html", "json"])
         #expect(Licensing.Grant.dependencies(resolved: "{}") == nil)
@@ -297,7 +297,7 @@ import Testing
         #expect(try await sale.grants.grant(payment: grant.payment)?.dependencies == ["html", "json"])
     }
 
-    @Test func `money received is noted once, for a renewal and for a licence paid once, and a statement divides it`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `money received is noted once, for a renewal and for a licence paid once, and a statement divides it`() async throws {
         let sale = try await Self.sale(letters: Letters())
         guard case .granted(let yearly) = try await sale.receive(Self.delivery("paid")) else {
             Issue.record("no licence")

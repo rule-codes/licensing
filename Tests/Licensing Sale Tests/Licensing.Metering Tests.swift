@@ -84,7 +84,7 @@ import Time
         .init(body: Array(words.utf8), signature: signature, moment: moment)
     }
 
-    @Test func `the page to subscribe is asked of the meter for the price and the account, and only without a running subscription`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `the page to subscribe is asked of the meter for the price and the account, and only without a running subscription`() async throws {
         let asked = Asked()
         let metering = try await Self.metering(asked: asked)
         let page = try await metering.open(holder: "account-7", paid: "https://example.com/subscribed", left: "https://example.com/account")
@@ -98,7 +98,7 @@ import Time
         await #expect(throws: Licensing.Metering.Failure.unavailable) { try await metering.open(holder: "account-8", paid: "no address", left: "") }
     }
 
-    @Test func `a start is acted on once however often it is reported, and an act that failed runs again`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a start is acted on once however often it is reported, and an act that failed runs again`() async throws {
         let acts = Acts()
         let metering = try await Self.metering(acts: acts)
         #expect(try await metering.running(holder: "account-7") == nil)
@@ -113,7 +113,7 @@ import Time
         #expect(try await metering.running(holder: "account-8") == nil)
     }
 
-    @Test func `an end is acted on once, the account has no running subscription after it, and a late start starts nothing`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `an end is acted on once, the account has no running subscription after it, and a late start starts nothing`() async throws {
         let acts = Acts()
         let metering = try await Self.metering(acts: acts)
         _ = try await metering.receive(Self.delivery("start sub_1"))
@@ -139,7 +139,7 @@ import Time
         #expect(try await metering.open(holder: "account-7", paid: "https://example.com/a", left: "https://example.com/b").hasPrefix("https://"))
     }
 
-    @Test func `a delivery the meter refuses, cannot read or does not know changes nothing`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a delivery the meter refuses, cannot read or does not know changes nothing`() async throws {
         let acts = Acts()
         let metering = try await Self.metering(acts: acts)
         await #expect(throws: Licensing.Metering.Failure.forged) { try await metering.receive(Self.delivery("start sub_1", signature: nil)) }
@@ -149,7 +149,7 @@ import Time
         #expect(try await metering.running(holder: "account-7") == nil)
     }
 
-    @Test func `the units of an account over a day reach the meter once, with the first units reported`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `the units of an account over a day reach the meter once, with the first units reported`() async throws {
         let asked = Asked()
         let metering = try await Self.metering(asked: asked)
         let usage = Licensing.Usage(holder: "account-7", day: Self.day, units: 42)
@@ -171,7 +171,7 @@ import Time
         #expect(await asked.readings.count == 1)
     }
 
-    @Test func `a day the meter did not take is sent again under the same identifier, with the units first reported`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a day the meter did not take is sent again under the same identifier, with the units first reported`() async throws {
         let asked = Asked()
         let metering = try await Self.metering(asked: asked)
         _ = try await metering.receive(Self.delivery("start sub_1"))
@@ -186,7 +186,7 @@ import Time
         #expect(readings.map(\.units) == [42, 42])
     }
 
-    @Test func `the customer of an account's newest subscription reaches the page to manage it`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `the customer of an account's newest subscription reaches the page to manage it`() async throws {
         let metering = try await Self.metering()
         await #expect(throws: Licensing.Metering.Failure.unsubscribed) { try await metering.manage(holder: "account-7", back: "https://example.com/account") }
         _ = try await metering.receive(Self.delivery("start sub_1"))
