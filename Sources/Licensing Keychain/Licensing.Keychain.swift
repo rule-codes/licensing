@@ -1,12 +1,10 @@
 #if canImport(Security)
 
-    import Foundation
     import File_System
+    import Path
     public import Keychain_Security
     public import Licensing
-    import Path_Foundation_Integration
     public import Time
-    import Time_Foundation_Integration
 
     extension Licensing {
         public struct Keychain: Sendable {
@@ -32,9 +30,9 @@
         }
 
         static func file(_ keychain: Self) -> File? {
-            let url = URL.applicationSupportDirectory.appending(path: "com.coenttb.licensing/\(keychain.product).trial")
             do throws(Path.Error) {
-                return File(try Path(url))
+                let support = try File.Path.Application.support
+                return File(try Path(validating: "\(support.string)/com.coenttb.licensing/\(keychain.product).trial"))
             } catch {
                 return nil
             }
@@ -81,32 +79,23 @@
             }
         }
 
-        static func installed() -> Time.Instant? {
-            // swift-linter:disable:next try optional
-            // REASON: URL.resourceValues(forKeys:) throws untyped (Foundation), so no typed catch can name its error.
-            guard let created = (try? Bundle.main.bundleURL.resourceValues(forKeys: [.creationDateKey]))?.creationDate else { return nil }
-            do throws(Time.Instant.Error) {
-                return try Time.Instant(created)
-            } catch {
-                return nil
-            }
-        }
-
-        static func trial(_ keychain: Self, _ now: Time.Instant) -> Time.Instant {
+        static func trial(_ keychain: Self, _ now: Time.Instant, installed: Time.Instant?) -> Time.Instant {
             let file = Self.file(keychain)
             let records = [Self.recorded(keychain), Self.read(file)]
             let trial = Licensing.Trial.reconcile(records, now: now)
             let kept = Self.record(keychain, trial.text)
             let written = Self.write(trial.text, to: file)
             if kept || written || records.contains(where: { $0 != nil }) { return trial.start(at: now) }
-            return min(Self.installed() ?? now, now)
+            return min(installed ?? now, now)
         }
 
         public func key() throws(Keychain_Security::Keychain.Error) -> Swift.String? { try Self.key(self) }
 
         public func store(_ key: Swift.String?) throws(Keychain_Security::Keychain.Error) { try Self.store(self, key) }
 
-        public func trial(_ now: Time.Instant) -> Time.Instant { Self.trial(self, now) }
+        public func trial(_ now: Time.Instant, installed: Time.Instant? = nil) -> Time.Instant {
+            Self.trial(self, now, installed: installed)
+        }
     }
 
 #endif

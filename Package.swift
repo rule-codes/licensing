@@ -13,6 +13,7 @@ let package = Package(
     products: [
         .library(name: "Licensing", targets: ["Licensing"]),
         .library(name: "Licensing Keychain", targets: ["Licensing Keychain"]),
+        .library(name: "Licensing Keychain Foundation Integration", targets: ["Licensing Keychain Foundation Integration"]),
         .library(name: "Licensing SQL", targets: ["Licensing SQL"]),
         .library(name: "Licensing Schema", targets: ["Licensing Schema"]),
         .library(name: "Licensing Store", targets: ["Licensing Store"]),
@@ -67,7 +68,16 @@ let package = Package(
                 .target(name: "Licensing"),
                 .product(name: "Keychain Security", package: "keychain"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "Path Foundation Integration", package: "path"),
+                .product(name: "Path", package: "path"),
+                .product(name: "Time", package: "time"),
+            ]
+        ),
+        // The install date of the running app, from Foundation, for the trial fallback of Licensing Keychain.
+        .target(
+            name: "Licensing Keychain Foundation Integration",
+            dependencies: [
+                .target(name: "Licensing"),
+                .target(name: "Licensing Keychain"),
                 .product(name: "Time", package: "time"),
                 .product(name: "Time Foundation Integration", package: "time"),
             ]
