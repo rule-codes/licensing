@@ -217,6 +217,49 @@ import Testing
         #expect(try await sale.grants.held(holder: "other@example.com").isEmpty)
     }
 
+    @Test func `a test payment gives no right, though its holder can still read it as a test purchase`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        func grant(_ payment: String, test: Bool) -> Licensing.Grant {
+            Licensing.Grant(
+                number: Licensing.Grant.number("RC", for: payment),
+                licensee: "Example B.V.",
+                email: "buyer@example.com",
+                plan: "small",
+                term: .yearly,
+                amount: 605_000,
+                currency: "eur",
+                since: 1_800_000_000,
+                payment: payment,
+                subscription: nil,
+                test: test,
+                until: 1_831_536_000,
+                holder: "buyer@example.com"
+            )
+        }
+        _ = try await sale.grants.record(grant: grant("cs_live_0000001", test: false))
+        _ = try await sale.grants.record(grant: grant("cs_test_0000002", test: true))
+        #expect(try await sale.grants.entitled(holder: "buyer@example.com").map(\.payment) == ["cs_live_0000001"])
+        #expect(try await sale.grants.grant(payment: "cs_test_0000002")?.test == true)
+        #expect(try await sale.grants.held(holder: "buyer@example.com").count == 2)
+        #expect(try await sale.grants.lapsing(before: 1_831_600_000).map(\.payment) == ["cs_live_0000001"])
+    }
+
+    @Test func `a purchase holds the email and company of its buyer`() {
+        let purchase = Licensing.Purchase(
+            plan: "small",
+            label: "Small",
+            term: .yearly,
+            amount: 1,
+            currency: "eur",
+            paid: "a",
+            left: "b",
+            email: "buyer@example.com",
+            company: "Example B.V."
+        )
+        #expect(purchase.email == "buyer@example.com")
+        #expect(purchase.company == "Example B.V.")
+    }
+
     @Test func `the pool is the share of a payment, divided by weight and then over creators, and loses no unit`() {
         let pool = Licensing.Pool(
             percent: 50,

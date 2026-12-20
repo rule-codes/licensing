@@ -8,6 +8,8 @@ extension Licensing {
         public let paid: Swift.String
         public let left: Swift.String
         public let holder: Swift.String?
+        public let email: Swift.String?
+        public let company: Swift.String?
 
         public init(
             plan: Swift.String,
@@ -17,8 +19,12 @@ extension Licensing {
             currency: Swift.String,
             paid: Swift.String,
             left: Swift.String,
-            holder: Swift.String? = nil
+            holder: Swift.String? = nil,
+            email: Swift.String? = nil,
+            company: Swift.String? = nil
         ) {
+            self.email = email
+            self.company = company
             self.holder = holder
             self.plan = plan
             self.label = label

@@ -29,6 +29,15 @@ extension Licensing.Grants {
                         .sorted { ($0.since, $0.payment) > ($1.since, $1.payment) }
                 }
             },
+            entitled: { input throws(Licensing.Unavailable) in
+                let holder = input.holder
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
+                    try Licensing.Grant.Record.held(by: holder).fetch.all(connection)
+                        .map(Licensing.Grant.init)
+                        .filter { !$0.test }
+                        .sorted { ($0.since, $0.payment) > ($1.since, $1.payment) }
+                }
+            },
             mailed: { input throws(Licensing.Unavailable) in
                 let (payment, moment) = (input.payment, input.moment)
                 try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
@@ -81,7 +90,7 @@ extension Licensing.Grants {
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
                     try Licensing.Grant.Record.all.fetch.all(connection)
                         .map(Licensing.Grant.init)
-                        .filter { grant in grant.reminded == nil && grant.until.map { $0 < before } ?? false }
+                        .filter { grant in !grant.test && grant.reminded == nil && grant.until.map { $0 < before } ?? false }
                         .sorted { ($0.until ?? 0, $0.payment) < ($1.until ?? 0, $1.payment) }
                 }
             },

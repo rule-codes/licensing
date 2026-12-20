@@ -7,6 +7,7 @@ extension Licensing {
             func record(grant: Licensing.Grant) async throws(Licensing.Unavailable) -> Licensing.Grant
             func grant(payment: Swift.String) async throws(Licensing.Unavailable) -> Licensing.Grant?
             func held(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
+            func entitled(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func mailed(payment: Swift.String, moment: Swift.Int) async throws(Licensing.Unavailable)
             func depends(payment: Swift.String, dependencies: [Swift.String]) async throws(Licensing.Unavailable)
             func received(receipt: Licensing.Receipt) async throws(Licensing.Unavailable) -> Swift.Bool
