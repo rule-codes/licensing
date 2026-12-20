@@ -271,18 +271,18 @@ import Testing
         #expect(counted.map(\.dependencies) == [["html", "json"], []])
 
         let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: ["ada"]), .init(name: "json", creators: ["grace"])])
-        let lines = try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, test: true, in: sale)
+        let lines = try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, mode: .test, in: sale)
         #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: "ada", amount: 187_500))])
         #expect(try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, in: sale).isEmpty)
 
         try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"])
         let spread = Licensing.Pool(percent: 50, packages: pool.packages, years: 5)
         let year = 365 * 86_400
-        let first = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100, until: 1_800_000_100 + year, by: spread, test: true, in: sale)
+        let first = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100, until: 1_800_000_100 + year, by: spread, mode: .test, in: sale)
         #expect(first.map(\.part.amount) == [60_500])
-        let third = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 2 * year, until: 1_800_000_100 + 3 * year, by: spread, test: true, in: sale)
+        let third = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 2 * year, until: 1_800_000_100 + 3 * year, by: spread, mode: .test, in: sale)
         #expect(third.map(\.part.amount) == [60_500])
-        let sixth = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 5 * year, until: 1_800_000_100 + 6 * year, by: spread, test: true, in: sale)
+        let sixth = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 5 * year, until: 1_800_000_100 + 6 * year, by: spread, mode: .test, in: sale)
         #expect(sixth.isEmpty)
     }
 }

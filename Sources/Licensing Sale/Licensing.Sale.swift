@@ -123,12 +123,12 @@ extension Licensing.Sale {
         from: Swift.Int,
         until: Swift.Int,
         by pool: Licensing.Pool,
-        test: Swift.Bool = false,
+        mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
         let reach = Swift.max(pool.span - 1, 0) * 365 * 86_400
         return try await sale.grants.receipts(from: from - reach, until: until)
-            .filter { $0.receipt.test == test }
+            .filter { $0.receipt.test == (mode == .test) }
             .flatMap { counted in
                 counted.receipt.entries(in: pool)
                     .filter { $0.moment >= from && $0.moment < until }
@@ -148,11 +148,11 @@ extension Licensing.Sale {
         for creator: Swift.String,
         in period: Licensing.Payout.Period,
         by pool: Licensing.Pool,
-        test: Swift.Bool = false,
+        mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Payout] {
-        let shares = try await statement(for: creator, from: period.from, until: period.until, by: pool, test: test, in: sale)
-        return Licensing.Payout.payouts(for: creator, in: period, of: shares, test: test)
+        let shares = try await statement(for: creator, from: period.from, until: period.until, by: pool, mode: mode, in: sale)
+        return Licensing.Payout.payouts(for: creator, in: period, of: shares, mode: mode)
     }
 
     public static func pay(
@@ -160,13 +160,13 @@ extension Licensing.Sale {
         to account: Swift.String,
         in period: Licensing.Payout.Period,
         by pool: Licensing.Pool,
-        test: Swift.Bool = false,
+        mode: Licensing.Mode = .live,
         over payouts: Licensing.Payouts,
         in sale: Self
     ) async throws(Licensing.Payout.Failure) -> [Licensing.Payout.Paid] {
         let owed: [Licensing.Payout]
         do throws(Licensing.Unavailable) {
-            owed = try await Self.payouts(for: creator, in: period, by: pool, test: test, in: sale)
+            owed = try await Self.payouts(for: creator, in: period, by: pool, mode: mode, in: sale)
         } catch {
             throw .unavailable(0)
         }

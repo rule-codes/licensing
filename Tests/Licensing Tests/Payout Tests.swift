@@ -21,12 +21,12 @@ import Testing
             .init(receipt: "in_3", currency: "eur", part: .init(package: "json", creator: "grace", amount: 25)),
             .init(receipt: "in_4", currency: "gbp", part: .init(package: "json", creator: "ada", amount: 0)),
         ]
-        let payouts = Licensing.Payout.payouts(for: "ada", in: january, of: shares, test: true)
+        let payouts = Licensing.Payout.payouts(for: "ada", in: january, of: shares, mode: .test)
 
         #expect(payouts.map(\.currency) == ["eur", "usd"])
         #expect(payouts.map(\.amount) == [125, 70])
         #expect(payouts[0].shares.map(\.receipt) == ["in_1", "in_3"])
         #expect(payouts[0].key == "payout-ada-1798761600-1801440000-eur-test")
-        #expect(Licensing.Payout.payouts(for: "linus", in: january, of: shares, test: true).isEmpty)
+        #expect(Licensing.Payout.payouts(for: "linus", in: january, of: shares, mode: .test).isEmpty)
     }
 }

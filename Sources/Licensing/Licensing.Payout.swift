@@ -19,13 +19,13 @@ extension Licensing {
 }
 
 extension Licensing.Payout {
-    public static func payouts(for creator: Swift.String, in period: Period, of shares: [Licensing.Receipt.Share], test: Swift.Bool) -> [Self] {
+    public static func payouts(for creator: Swift.String, in period: Period, of shares: [Licensing.Receipt.Share], mode: Licensing.Mode = .live) -> [Self] {
         let mine = shares.filter { $0.part.creator == creator }
         return Swift.Set(mine.map(\.currency)).sorted().compactMap { currency in
             let held = mine.filter { $0.currency == currency }
             let amount = held.reduce(0) { $0 + $1.part.amount }
             guard amount > 0 else { return nil }
-            return Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: test)
+            return Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test)
         }
     }
 
