@@ -22,20 +22,6 @@ extension Licensing {
 }
 
 extension Licensing.Sale {
-    public enum Outcome: Swift.Sendable, Swift.Equatable {
-        case granted(Licensing.Grant)
-        case known(Licensing.Grant)
-        case received(Swift.Bool)
-        case ended(Swift.Int)
-        case ignored
-    }
-
-    public enum Failure: Swift.Error, Swift.Sendable, Swift.Equatable {
-        case forged
-        case malformed
-        case unavailable
-    }
-
     public static func receive(_ delivery: Licensing.Checkout.Delivery, in sale: Self) async throws(Failure) -> Outcome {
         let event: Licensing.Checkout.Event
         do throws(Licensing.Checkout.Failure) {

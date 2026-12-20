@@ -15,30 +15,6 @@ extension Licensing {
 }
 
 extension Licensing.Pool {
-    public struct Package: Swift.Sendable, Swift.Equatable {
-        public let name: Swift.String
-        public let weight: Swift.Int
-        public let creators: [Swift.String]
-
-        public init(name: Swift.String, weight: Swift.Int = Self.light, creators: [Swift.String]) {
-            self.name = name
-            self.weight = weight
-            self.creators = creators
-        }
-    }
-
-    public struct Part: Swift.Sendable, Swift.Equatable {
-        public let package: Swift.String
-        public let creator: Swift.String?
-        public let amount: Swift.Int
-
-        public init(package: Swift.String, creator: Swift.String?, amount: Swift.Int) {
-            self.package = package
-            self.creator = creator
-            self.amount = amount
-        }
-    }
-
     public static func parts(of received: Swift.Int, over dependencies: [Swift.String], in pool: Self) -> [Part] {
         let names = Swift.Set(dependencies).sorted()
         let total = received > 0 ? received * pool.percent / 100 : 0
