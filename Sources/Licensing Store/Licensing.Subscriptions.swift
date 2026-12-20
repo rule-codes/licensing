@@ -42,7 +42,7 @@ extension Licensing.Subscriptions {
             },
             held: { input throws(Licensing.Unavailable) in
                 let holder = input.holder
-                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Subscription] in
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Subscription] in
                     try Licensing.Subscription.Record.held(by: holder).fetch.all(connection).map(Licensing.Subscription.init)
                 }
             },

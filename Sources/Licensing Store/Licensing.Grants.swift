@@ -17,13 +17,13 @@ extension Licensing.Grants {
             },
             grant: { input throws(Licensing.Unavailable) in
                 let payment = input.payment
-                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Licensing.Grant? in
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Licensing.Grant? in
                     try Licensing.Grant.Record.of(payment).fetch.one(connection).map(Licensing.Grant.init)
                 }
             },
             held: { input throws(Licensing.Unavailable) in
                 let holder = input.holder
-                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
                     try Licensing.Grant.Record.held(by: holder).fetch.all(connection)
                         .map(Licensing.Grant.init)
                         .sorted { ($0.since, $0.payment) > ($1.since, $1.payment) }
@@ -51,7 +51,7 @@ extension Licensing.Grants {
             },
             receipts: { input throws(Licensing.Unavailable) in
                 let (from, until) = (input.from, input.until)
-                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Receipt.Counted] in
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Receipt.Counted] in
                     let grants = try Licensing.Grant.Record.all.fetch.all(connection).map(Licensing.Grant.init)
                     return try Licensing.Receipt.Record.all.fetch.all(connection)
                         .map(Licensing.Receipt.init)
@@ -78,7 +78,7 @@ extension Licensing.Grants {
             },
             lapsing: { input throws(Licensing.Unavailable) in
                 let before = input.before
-                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
                     try Licensing.Grant.Record.all.fetch.all(connection)
                         .map(Licensing.Grant.init)
                         .filter { grant in grant.reminded == nil && grant.until.map { $0 < before } ?? false }
