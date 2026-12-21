@@ -12,16 +12,28 @@ extension Licensing.Receipt {
         public let subscription: Swift.String?
         public let amount: Swift.Int
         public let tax: Swift.Int
+        public let fee: Swift.Int
         public let currency: Swift.String
         @Column(as: Licensing.Seconds.self) public let moment: Time.Instant
         public let test: Swift.Bool
 
-        package init(id: Swift.String, payment: Swift.String?, subscription: Swift.String?, amount: Swift.Int, tax: Swift.Int, currency: Swift.String, moment: Time.Instant, test: Swift.Bool) {
+        package init(
+            id: Swift.String,
+            payment: Swift.String?,
+            subscription: Swift.String?,
+            amount: Swift.Int,
+            tax: Swift.Int,
+            fee: Swift.Int,
+            currency: Swift.String,
+            moment: Time.Instant,
+            test: Swift.Bool
+        ) {
             self.id = id
             self.payment = payment
             self.subscription = subscription
             self.amount = amount
             self.tax = tax
+            self.fee = fee
             self.currency = currency
             self.moment = moment
             self.test = test
@@ -37,6 +49,7 @@ extension Licensing.Receipt.Record {
             subscription: receipt.subscription,
             amount: Swift.Int(clamping: receipt.amount),
             tax: Swift.Int(clamping: receipt.tax),
+            fee: Swift.Int(clamping: receipt.fee),
             currency: receipt.currency,
             moment: receipt.moment,
             test: receipt.test
@@ -56,6 +69,7 @@ extension Licensing.Receipt {
             subscription: record.subscription,
             amount: Cardinal(Swift.UInt(clamping: record.amount)),
             tax: Cardinal(Swift.UInt(clamping: record.tax)),
+            fee: Cardinal(Swift.UInt(clamping: record.fee)),
             currency: record.currency,
             moment: record.moment,
             test: record.test

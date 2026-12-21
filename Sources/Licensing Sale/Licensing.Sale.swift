@@ -62,6 +62,7 @@ extension Licensing.Sale {
                             subscription: nil,
                             amount: paid.amount,
                             tax: paid.tax,
+                            fee: paid.fee,
                             currency: paid.currency,
                             moment: delivery.moment,
                             test: paid.test
@@ -74,10 +75,10 @@ extension Licensing.Sale {
                 grant.mailed = delivery.moment
                 return .granted(grant)
 
-            case .received(let id, let subscription, let amount, let tax, let currency, let test):
+            case .received(let id, let subscription, let amount, let tax, let fee, let currency, let test):
                 return .received(
                     try await sale.grants.received(
-                        receipt: Licensing.Receipt(id: id, payment: nil, subscription: subscription, amount: amount, tax: tax, currency: currency, moment: delivery.moment, test: test)
+                        receipt: Licensing.Receipt(id: id, payment: nil, subscription: subscription, amount: amount, tax: tax, fee: fee, currency: currency, moment: delivery.moment, test: test)
                     )
                 )
 
@@ -139,7 +140,29 @@ extension Licensing.Sale {
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Payout] {
         let shares = try await statement(for: creator, from: period.from, until: period.until, by: pool, mode: mode, in: sale)
-        return Licensing.Payout.payouts(for: creator, in: period, of: shares, mode: mode)
+        let refunds = try await refunds(for: creator, from: period.from, until: period.until, by: pool, mode: mode, in: sale)
+        return Licensing.Payout.payouts(for: creator, in: period, of: shares, minus: refunds, mode: mode)
+    }
+
+    public static func refund(_ refund: Licensing.Refund, in sale: Self) async throws(Licensing.Unavailable) -> Swift.Bool {
+        try await sale.grants.refunded(refund: refund)
+    }
+
+    public static func refunds(
+        for creator: Swift.String,
+        from: Time.Instant,
+        until: Time.Instant,
+        by pool: Licensing.Pool,
+        mode: Licensing.Mode = .live,
+        in sale: Self
+    ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
+        try await sale.grants.refunds(from: from, until: until)
+            .filter { $0.refund.test == (mode == .test) }
+            .flatMap { counted in
+                Licensing.Pool.parts(of: counted.refund.net, over: counted.dependencies, in: pool)
+                    .filter { $0.creator == creator }
+                    .map { Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: $0) }
+            }
     }
 
     public static func pay(
@@ -161,7 +184,20 @@ extension Licensing.Sale {
         guard try await payouts.ready(account: account) else { throw .unready }
         var paid: [Licensing.Payout.Paid] = []
         for payout in owed {
-            paid.append(Licensing.Payout.Paid(payout: payout, reference: try await payouts.pay(payout: payout, account: account)))
+            let settled: Swift.Bool
+            do throws(Licensing.Unavailable) {
+                settled = try await sale.grants.settled(payout: payout) != nil
+            } catch {
+                throw .unavailable(0)
+            }
+            guard !settled else { continue }
+            let reference = try await payouts.pay(payout: payout, account: account)
+            do throws(Licensing.Unavailable) {
+                try await sale.grants.settle(payout: payout, reference: reference, moment: Time.Instant(secondsSinceUnixEpoch: period.until.seconds))
+            } catch {
+                throw .unavailable(0)
+            }
+            paid.append(Licensing.Payout.Paid(payout: payout, reference: reference))
         }
         return paid
     }

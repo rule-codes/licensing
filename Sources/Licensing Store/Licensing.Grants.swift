@@ -100,6 +100,45 @@ extension Licensing.Grants {
                     try Licensing.Grant.Record.reminding(payment, at: moment).execute(connection)
                 }
             },
+            refunded: { input throws(Licensing.Unavailable) in
+                let refund = input.refund
+                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Bool in
+                    if try Licensing.Refund.Record.of(refund.id).fetch.one(connection) != nil { return false }
+                    try Licensing.Refund.Record.insertion(Licensing.Refund.Record(refund)).execute(connection)
+                    return true
+                }
+            },
+            refunds: { input throws(Licensing.Unavailable) in
+                let (from, until) = (input.from, input.until)
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Refund.Counted] in
+                    let grants = try Licensing.Grant.Record.all.fetch.all(connection).map(Licensing.Grant.init)
+                    let refunds = try Licensing.Refund.Record.within(from: from, until: until).fetch.all(connection)
+                        .map(Licensing.Refund.init)
+                        .sorted { ($0.moment, $0.id) < ($1.moment, $1.id) }
+                    var counted: [Licensing.Refund.Counted] = []
+                    for refund in refunds {
+                        let receipt = try Licensing.Receipt.Record.of(refund.receipt).fetch.one(connection).map(Licensing.Receipt.init)
+                        let grant = grants.first { grant in
+                            receipt.map { receipt in receipt.payment.map { $0 == grant.payment } ?? false || receipt.subscription.map { $0 == grant.subscription } ?? false } ?? false
+                        }
+                        counted.append(Licensing.Refund.Counted(refund: refund, dependencies: grant?.dependencies ?? []))
+                    }
+                    return counted
+                }
+            },
+            settled: { input throws(Licensing.Unavailable) in
+                let payout = input.payout
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.String? in
+                    try Licensing.Payout.Record.of(payout).fetch.one(connection)?.reference
+                }
+            },
+            settle: { input throws(Licensing.Unavailable) in
+                let (payout, reference, moment) = (input.payout, input.reference, input.moment)
+                try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+                    if try Licensing.Payout.Record.of(payout).fetch.one(connection) != nil { return }
+                    try Licensing.Payout.Record.insertion(Licensing.Payout.Record(payout, reference: reference, paid: moment)).execute(connection)
+                }
+            },
             ended: { input throws(Licensing.Unavailable) in
                 let (subscription, moment) = (input.subscription, input.moment)
                 return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Int in

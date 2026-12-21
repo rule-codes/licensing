@@ -16,6 +16,10 @@ extension Licensing {
             func extended(payment: Swift.String, until: Time.Instant) async throws(Licensing.Unavailable) -> Licensing.Grant?
             func lapsing(before: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func reminded(payment: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
+            func refunded(refund: Licensing.Refund) async throws(Licensing.Unavailable) -> Swift.Bool
+            func refunds(from: Time.Instant, until: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Refund.Counted]
+            func settled(payout: Licensing.Payout) async throws(Licensing.Unavailable) -> Swift.String?
+            func settle(payout: Licensing.Payout, reference: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
             func ended(subscription: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable) -> Swift.Int
         }
     }

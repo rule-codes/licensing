@@ -22,12 +22,20 @@ extension Licensing {
 }
 
 extension Licensing.Payout {
-    public static func payouts(for creator: Swift.String, in period: Period, of shares: [Licensing.Receipt.Share], mode: Licensing.Mode = .live) -> [Self] {
+    public static func payouts(
+        for creator: Swift.String,
+        in period: Period,
+        of shares: [Licensing.Receipt.Share],
+        minus refunds: [Licensing.Receipt.Share] = [],
+        mode: Licensing.Mode = .live
+    ) -> [Self] {
         let mine = shares.filter { $0.part.creator == creator }
         let grouped = Swift.Dictionary(grouping: mine, by: \.currency)
         return grouped.keys.sorted().compactMap { currency in
             let held = grouped[currency] ?? []
-            let amount = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
+            let gross = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
+            let returned = refunds.filter { $0.part.creator == creator && $0.currency == currency }.reduce(Cardinal.zero) { $0 + $1.part.amount }
+            let amount = gross.subtract.saturating(returned)
             guard amount > .zero else { return nil }
             return Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test)
         }

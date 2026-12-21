@@ -15,6 +15,8 @@ import Testing
         "Grant holders 09b96a5d459ee359ae26628571e24d9b0169d57bf43b881b5ca58cb14e7ec2d8",
         "Grant reminders f294e1ae7eeb0eb36b822890798bbd8ebe5f097aa3cf089afa138cfbce330b91",
         "Subscriptions 9acb47a0164b10652d61f391084d4336684781a2733dd85f06b1bbe62bf23443",
+        "Receipt fees 92863db812c65ff7e190ef8b23445e74fb091a343f18214897684acb961cd587",
+        "Payouts and refunds cf0a2ad5e23248bf00d9753cea82d6e14b1d87018bf57567eac260b125c95597",
     ]
 
     @Test(.timeLimit(.minutes(1))) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
@@ -31,6 +33,8 @@ import Testing
         let declared = [
             Self.table(of: Licensing.Grant.Record.self),
             Self.table(of: Licensing.Receipt.Record.self),
+            Self.table(of: Licensing.Payout.Record.self),
+            Self.table(of: Licensing.Refund.Record.self),
             Self.table(of: Licensing.Subscription.Record.self),
             Self.table(of: Licensing.Usage.Record.self),
         ]

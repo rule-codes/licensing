@@ -118,6 +118,45 @@ extension Licensing.Schema {
                 ).query
             )
         }
+        migrator.register("Receipt fees") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "fee" BIGINT NOT NULL DEFAULT 0"#, as: Void.self).query)
+        }
+        migrator.register("Payouts and refunds") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+            _ = try connection.execute(
+                #sql(
+                    """
+                    CREATE TABLE "payouts" (
+                        "creator" TEXT NOT NULL,
+                        "starts" BIGINT NOT NULL,
+                        "ends" BIGINT NOT NULL,
+                        "currency" TEXT NOT NULL,
+                        "test" BOOLEAN NOT NULL,
+                        "amount" BIGINT NOT NULL,
+                        "reference" TEXT NOT NULL,
+                        "paid" BIGINT NOT NULL,
+                        PRIMARY KEY ("creator", "starts", "ends", "currency", "test")
+                    )
+                    """,
+                    as: Void.self
+                ).query
+            )
+            _ = try connection.execute(
+                #sql(
+                    """
+                    CREATE TABLE "refunds" (
+                        "id" TEXT NOT NULL PRIMARY KEY,
+                        "receipt" TEXT NOT NULL,
+                        "amount" BIGINT NOT NULL,
+                        "tax" BIGINT NOT NULL,
+                        "currency" TEXT NOT NULL,
+                        "moment" BIGINT NOT NULL,
+                        "test" BOOLEAN NOT NULL
+                    )
+                    """,
+                    as: Void.self
+                ).query
+            )
+        }
         return migrator
     }
 

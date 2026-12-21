@@ -8,16 +8,28 @@ extension Licensing {
         public let subscription: Swift.String?
         public let amount: Cardinal
         public let tax: Cardinal
+        public let fee: Cardinal
         public let currency: Swift.String
         public let moment: Time.Instant
         public let test: Swift.Bool
 
-        public init(id: Swift.String, payment: Swift.String?, subscription: Swift.String?, amount: Cardinal, tax: Cardinal, currency: Swift.String, moment: Time.Instant, test: Swift.Bool) {
+        public init(
+            id: Swift.String,
+            payment: Swift.String?,
+            subscription: Swift.String?,
+            amount: Cardinal,
+            tax: Cardinal,
+            fee: Cardinal = 0,
+            currency: Swift.String,
+            moment: Time.Instant,
+            test: Swift.Bool
+        ) {
             self.id = id
             self.payment = payment
             self.subscription = subscription
             self.amount = amount
             self.tax = tax
+            self.fee = fee
             self.currency = currency
             self.moment = moment
             self.test = test
@@ -39,5 +51,5 @@ extension Licensing.Receipt {
         }
     }
 
-    public var net: Cardinal { amount.subtract.saturating(tax) }
+    public var net: Cardinal { amount.subtract.saturating(tax).subtract.saturating(fee) }
 }

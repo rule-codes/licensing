@@ -9,6 +9,7 @@ extension Licensing.Checkout.Event {
         public let term: Licensing.Grant.Term
         public let amount: Cardinal
         public let tax: Cardinal
+        public let fee: Cardinal
         public let currency: Swift.String
         public let subscription: Swift.String?
         public let test: Swift.Bool
@@ -23,6 +24,7 @@ extension Licensing.Checkout.Event {
             term: Licensing.Grant.Term,
             amount: Cardinal,
             tax: Cardinal = 0,
+            fee: Cardinal = 0,
             currency: Swift.String,
             subscription: Swift.String?,
             test: Swift.Bool,
@@ -32,6 +34,7 @@ extension Licensing.Checkout.Event {
             self.holder = holder
             self.customer = customer
             self.tax = tax
+            self.fee = fee
             self.payment = payment
             self.licensee = licensee
             self.email = email

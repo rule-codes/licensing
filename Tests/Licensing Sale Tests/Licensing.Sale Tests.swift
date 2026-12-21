@@ -46,6 +46,7 @@ import Time
         "once": paid("cs_test_once0001", subscription: nil),
         "account": paid(holder: "buyer@example.com", customer: "cus_1"),
         "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
+        "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, fee: 10_000, currency: "eur", test: true),
         "ended": .ended(subscription: "sub_1"),
         "other": .other,
     ]
@@ -330,5 +331,67 @@ import Time
         #expect(third.map(\.part.amount) == [60_500])
         let sixth = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100 + 5 * year), until: Self.at(1_800_000_100 + 6 * year), by: spread, mode: .test, in: sale)
         #expect(sixth.isEmpty)
+    }
+
+    actor Ledger {
+        var paid: [Licensing.Payout] = []
+        func record(_ payout: Licensing.Payout) -> String {
+            paid.append(payout)
+            return "po_\(paid.count)"
+        }
+    }
+
+    static func payouts(_ ledger: Ledger) -> Licensing.Payouts {
+        Licensing.Payouts(
+            open: { _ throws(Licensing.Payout.Failure) in "acct_1" },
+            onboard: { _ throws(Licensing.Payout.Failure) in "https://pay.example/onboard" },
+            ready: { _ throws(Licensing.Payout.Failure) in true },
+            pay: { input throws(Licensing.Payout.Failure) in await ledger.record(input.payout) }
+        )
+    }
+
+    static let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", creators: ["ada"])])
+
+    @Test(.timeLimit(.minutes(1))) func `a second payout run pays nothing that was already paid`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
+        let ledger = Ledger()
+        let first = try await Licensing.Sale.pay("ada", to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        let second = try await Licensing.Sale.pay("ada", to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        #expect(first.map(\.payout.amount) == [250_000])
+        #expect(first.map(\.reference) == ["po_1"])
+        #expect(second.isEmpty)
+        #expect(await ledger.paid.count == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a refund is taken off the next statement and payout of the creator it touched`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: "eur", moment: Self.at(1_800_000_500), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        #expect(try await Licensing.Sale.refund(refund, in: sale) == false)
+        let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
+        let lines = try await Licensing.Sale.refunds(for: "ada", from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale)
+        #expect(lines.map(\.part.amount) == [50_000])
+        #expect(try await Licensing.Sale.refunds(for: "grace", from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).isEmpty)
+        #expect(try await Licensing.Sale.payouts(for: "ada", in: period, by: Self.pool, mode: .test, in: sale).map(\.amount) == [200_000])
+        let later = Licensing.Payout.Period(from: period.until, until: Self.at(1_803_000_000))
+        #expect(try await Licensing.Sale.refunds(for: "ada", from: later.from, until: later.until, by: Self.pool, mode: .test, in: sale).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a processor fee is taken off a receipt before its share is counted`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        _ = try await sale.receive(Self.delivery("feed"))
+        let counted = try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000))
+        #expect(counted.map(\.receipt.net) == [490_000])
+        let lines = try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: Self.pool, mode: .test, in: sale)
+        #expect(lines.map(\.part.amount) == [245_000])
     }
 }

@@ -65,6 +65,7 @@ extension Licensing.Schema {
                 subscription: nil,
                 amount: 1,
                 tax: 0,
+                fee: 0,
                 currency: "eur",
                 moment: Self.instant(1_700_000_006),
                 test: true
