@@ -24,7 +24,7 @@ private let buyer = Licensing.Email("buyer@example.com")
 
     @Test func `a year of updates from the day of purchase`() {
         #expect(Self.license.issued.extended == "2026-10-30")
-        #expect(Self.license.updatesUntil.extended == "2027-10-30")
+        #expect(Self.license.until.extended == "2027-10-30")
         #expect(Self.license.covers(Licensing.Build(version: "20271030")!))
         #expect(!Self.license.covers(Licensing.Build(version: "20271031")!))
     }
@@ -44,7 +44,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     @Test func `an altered key is forged`() throws {
         var key = Licensing.Key(signing: Self.license, with: Self.key)
         var other = Self.license
-        other.updatesUntil = ISO.`8601`.CalendarDate(extended: "2099-01-01")!
+        other.until = ISO.`8601`.CalendarDate(extended: "2099-01-01")!
         key.payload = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(other))
         #expect(throws: Licensing.Failure.forged) { try key.license(verifiedWith: Self.key.publicKey, product: "ledger") }
     }
@@ -57,7 +57,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     @Test func `a genuine key for another product or an older window is refused`() throws {
         let key = Licensing.Key(signing: Self.license, with: Self.key)
         #expect(throws: Licensing.Failure.otherProduct("ledger")) { try key.license(verifiedWith: Self.key.publicKey, product: "almanac") }
-        #expect(throws: Licensing.Failure.expired(updatesUntil: ISO.`8601`.CalendarDate(extended: "2027-10-30")!)) {
+        #expect(throws: Licensing.Failure.expired(until: ISO.`8601`.CalendarDate(extended: "2027-10-30")!)) {
             try key.license(verifiedWith: Self.key.publicKey, product: "ledger", build: Licensing.Build(version: "20280101")!)
         }
     }
@@ -88,7 +88,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         )
         let license = try configuration.license(Licensing.Key(text))
         #expect(license.purchase == "cs_live_1")
-        #expect(license.updatesUntil.extended == "2027-10-30")
+        #expect(license.until.extended == "2027-10-30")
         #expect(configuration.keys == [signer(0x2A).publicKey])
         #expect(Licensing.Key(signing: license, with: signer(0x2A)) == (try Licensing.Key(text)))
     }
@@ -140,7 +140,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         let key = Licensing.Key(signing: Self.license, with: Self.key).description
         #expect(
             Licensing.Status(configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now)
-                == .expired(.expired(updatesUntil: ISO.`8601`.CalendarDate(extended: "2027-10-30")!))
+                == .expired(.expired(until: ISO.`8601`.CalendarDate(extended: "2027-10-30")!))
         )
     }
 
@@ -229,7 +229,7 @@ private let buyer = Licensing.Email("buyer@example.com")
 
     @Test func `a year of updates from a month's last day ends on the matching last day`() {
         let license = Licensing.License(product: "p", email: buyer, purchase: "c", at: Time.Instant(secondsSinceUnixEpoch: 1_835_395_200))
-        #expect(license.updatesUntil.extended == "2029-02-28")
+        #expect(license.until.extended == "2029-02-28")
     }
 
     @Test func `an update is installed only when the license still covers it`() {

@@ -11,9 +11,7 @@ extension Licensing {
         public var edition: String
         public var purchase: String
         public var issued: ISO.`8601`.CalendarDate
-        // swift-linter:disable:next compound identifier
-        // REASON: shape (a), a two-word property with no sibling sharing `updates`; it is also the signed payload's field name.
-        public var updatesUntil: ISO.`8601`.CalendarDate
+        public var until: ISO.`8601`.CalendarDate
 
         public init(
             product: String,
@@ -21,14 +19,14 @@ extension Licensing {
             edition: String,
             purchase: String,
             issued: ISO.`8601`.CalendarDate,
-            updatesUntil: ISO.`8601`.CalendarDate
+            until: ISO.`8601`.CalendarDate
         ) {
             self.product = product
             self.email = email
             self.edition = edition
             self.purchase = purchase
             self.issued = issued
-            self.updatesUntil = updatesUntil
+            self.until = until
         }
     }
 }
@@ -50,7 +48,7 @@ extension Licensing.License {
         do throws(ISO.`8601`.DateTime.Error) {
             let issued = try ISO.`8601`.DateTime(instant)
             let until = try issued.adding(updates)
-            self.init(product: product, email: email, edition: edition, purchase: purchase, issued: issued.date, updatesUntil: until.date)
+            self.init(product: product, email: email, edition: edition, purchase: purchase, issued: issued.date, until: until.date)
         } catch {
             preconditionFailure("\(instant) has no four-digit year")
         }
@@ -76,7 +74,7 @@ extension Licensing.License {
         build: Licensing.Build
     ) throws(Licensing.Failure) {
         try self.init(key, verifiedWith: verifier, product: product)
-        guard Self.covers(self, build) else { throw .expired(updatesUntil: updatesUntil) }
+        guard Self.covers(self, build) else { throw .expired(until: until) }
     }
 
     public init(_ key: Licensing.Key, configuration: Licensing.Configuration) throws(Licensing.Failure) {
@@ -87,7 +85,7 @@ extension Licensing.License {
     }
 
     static func covers(_ license: Self, _ build: Licensing.Build) -> Bool {
-        build.features <= license.updatesUntil
+        build.features <= license.until
     }
 
     public func covers(_ build: Licensing.Build) -> Bool {
@@ -100,8 +98,8 @@ extension Licensing.License {
         guard let product = value["product"]?.string, let email = value["email"]?.string,
             let edition = value["edition"]?.string, let purchase = value["purchase"]?.string,
             let issued = value["issued"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:)),
-            let updatesUntil = value["updatesUntil"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:))
+            let until = value["updatesUntil"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:))
         else { return nil }
-        self.init(product: product, email: Licensing.Email(email), edition: edition, purchase: purchase, issued: issued, updatesUntil: updatesUntil)
+        self.init(product: product, email: Licensing.Email(email), edition: edition, purchase: purchase, issued: issued, until: until)
     }
 }

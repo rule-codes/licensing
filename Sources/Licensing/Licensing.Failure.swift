@@ -5,7 +5,7 @@ extension Licensing {
         case malformed
         case forged
         case otherProduct(String)
-        case expired(updatesUntil: ISO.`8601`.CalendarDate)
+        case expired(until: ISO.`8601`.CalendarDate)
         case revoked
     }
 }

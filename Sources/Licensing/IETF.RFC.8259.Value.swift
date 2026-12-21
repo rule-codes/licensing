@@ -9,7 +9,7 @@ extension IETF.RFC.`8259`.Value {
             "edition": .string(license.edition),
             "purchase": .string(license.purchase),
             "issued": .string(license.issued.extended),
-            "updatesUntil": .string(license.updatesUntil.extended),
+            "updatesUntil": .string(license.until.extended),
         ]
     }
 }

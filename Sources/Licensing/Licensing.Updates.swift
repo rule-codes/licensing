@@ -16,7 +16,7 @@ extension Licensing.Updates {
         } catch {
             preconditionFailure("\(now) has no four-digit year")
         }
-        self = today <= license.updatesUntil ? .until(license.updatesUntil) : .ended(license.updatesUntil)
+        self = today <= license.until ? .until(license.until) : .ended(license.until)
     }
 
     public var ended: Bool {
