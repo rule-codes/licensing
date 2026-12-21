@@ -31,10 +31,14 @@ extension Licensing.Payout {
     ) -> [Self] {
         let mine = shares.filter { $0.part.creator == creator }
         let grouped = Swift.Dictionary(grouping: mine, by: \.currency)
+        let refunded = Swift.Dictionary(
+            grouping: refunds.filter { $0.part.creator == creator },
+            by: \.currency
+        )
         return grouped.keys.sorted().compactMap { currency in
             let held = grouped[currency] ?? []
             let gross = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
-            let returned = refunds.filter { $0.part.creator == creator && $0.currency == currency }.reduce(Cardinal.zero) { $0 + $1.part.amount }
+            let returned = (refunded[currency] ?? []).reduce(Cardinal.zero) { $0 + $1.part.amount }
             let amount = gross.subtract.saturating(returned)
             guard amount > .zero else { return nil }
             return Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test)
