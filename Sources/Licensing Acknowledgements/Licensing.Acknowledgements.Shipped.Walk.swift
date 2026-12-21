@@ -34,6 +34,7 @@ extension Licensing.Acknowledgements.Shipped.Walk {
             Self.linked(target.kind)
         else { return }
         if let package { shipped.insert(package) }
+        let local = Swift.Set(evaluation.targets.map(\.name.underlying))
         for dependency in target.dependencies {
             switch dependency {
             case .target(let name):
@@ -44,7 +45,7 @@ extension Licensing.Acknowledgements.Shipped.Walk {
                 product(name, in: identity, found)
 
             case .byName(let name):
-                if evaluation.targets.contains(where: { $0.name.underlying == name }) {
+                if local.contains(name) {
                     walk(.init(_unchecked: name), in: package, evaluation)
                 } else {
                     for identity in evaluation.dependencies.map(\.identity) {

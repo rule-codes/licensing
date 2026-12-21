@@ -37,7 +37,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/sql", branch: "main"),
-        .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/sqlite", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/package", branch: "main"),
@@ -111,6 +111,7 @@ let package = Package(
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
+                .product(name: "Time", package: "time"),
             ]
         ),
         // The sale of a licence to a legal entity, over the store and the payment provider.
@@ -141,6 +142,7 @@ let package = Package(
         .testTarget(
             name: "Licensing Schema Tests",
             dependencies: [
+                .target(name: "Licensing"),
                 .target(name: "Licensing SQL"),
                 .target(name: "Licensing Schema"),
                 .product(name: "SQL", package: "sql"),

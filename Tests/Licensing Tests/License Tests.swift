@@ -93,7 +93,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         #expect(Licensing.Key(signing: license, with: signer(0x2A)) == (try Licensing.Key(text)))
     }
 
-    @Test func `text that is no key is malformed`() {
+    @Test func `text that is no key is malformed`() throws {
         #expect(throws: Licensing.Failure.malformed) { try Licensing.Key("hello") }
         #expect(throws: Licensing.Failure.malformed) { try Licensing.Key("a.b.c") }
     }
@@ -103,12 +103,12 @@ private let buyer = Licensing.Email("buyer@example.com")
     static let key = signer(3)
     static let sandbox = signer(4)
     static let now = Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)
-    static let configuration = try! Self.configuration(.release)
+    static var configuration: Licensing.Configuration { get throws { try Self.configuration(.release) } }
     static func configuration(
         _ compiled: Licensing.Configuration.Build,
         live: IETF.RFC.`8032`.Ed25519.PublicKey = key.publicKey,
         purchase: String = "https://buy.stripe.com/live_1"
-    ) throws(Licensing.Configuration.Refusal) -> Licensing.Configuration {
+    ) throws -> Licensing.Configuration {
         try Licensing.Configuration(
             product: "ledger",
             live: live,
@@ -116,26 +116,26 @@ private let buyer = Licensing.Email("buyer@example.com")
             compiled,
             build: Licensing.Build(version: "20261101")!,
             trial: .seconds(14 * 86_400),
-            purchase: try! IETF.RFC.`3986`.URI(purchase),
-            resend: try! IETF.RFC.`3986`.URI("https://coenttb.com/licenses/resend"),
-            support: try! IETF.RFC.`3986`.URI("mailto:help@example.com")
+            purchase: try IETF.RFC.`3986`.URI(purchase),
+            resend: try IETF.RFC.`3986`.URI("https://coenttb.com/licenses/resend"),
+            support: try IETF.RFC.`3986`.URI("mailto:help@example.com")
         )
     }
     static let license = Licensing.License(product: "ledger", email: buyer, purchase: "cs_1", at: now)
 
-    @Test func `the trial counts down, then ends`() {
-        #expect(Licensing.Status(Self.configuration, key: nil, trialStart: Self.now, now: Self.now) == .trial(daysLeft: 13))
-        #expect(Licensing.Status(Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(13 * 86_400)) == .trial(daysLeft: 0))
-        #expect(Licensing.Status(Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(14 * 86_400)) == .expired(nil))
+    @Test func `the trial counts down, then ends`() throws {
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now) == .trial(daysLeft: 13))
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(13 * 86_400)) == .trial(daysLeft: 0))
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(14 * 86_400)) == .expired(nil))
     }
 
     @Test func `a kept key that covers this build licenses the app, even after the trial`() throws {
         let key = Licensing.Key(signing: Self.license, with: Self.key).description
-        #expect(Licensing.Status(Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .licensed(Self.license))
+        #expect(Licensing.Status(try Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .licensed(Self.license))
     }
 
     @Test func `a kept key that no longer covers this build says why once the trial is over`() throws {
-        var configuration = Self.configuration
+        var configuration = try Self.configuration
         configuration.build = Licensing.Build(version: "20280101")!
         let key = Licensing.Key(signing: Self.license, with: Self.key).description
         #expect(
@@ -144,19 +144,19 @@ private let buyer = Licensing.Email("buyer@example.com")
         )
     }
 
-    @Test func `a clock set back before the trial began gives no extra days`() {
-        #expect(Licensing.Status(Self.configuration, key: nil, trialStart: Self.now, now: Self.now - .seconds(30 * 86_400)) == .trial(daysLeft: 13))
+    @Test func `a clock set back before the trial began gives no extra days`() throws {
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now - .seconds(30 * 86_400)) == .trial(daysLeft: 13))
     }
 
     @Test func `a debug build trusts the sandbox key as well, a release build only the live key`() throws {
         let key = Licensing.Key(signing: Self.license, with: Self.sandbox).description
         #expect(Licensing.Status(try Self.configuration(.debug), key: key, trialStart: Self.now, now: Self.now) == .licensed(Self.license))
-        #expect(Licensing.Status(Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .expired(.forged))
+        #expect(Licensing.Status(try Self.configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now) == .expired(.forged))
     }
 
     @Test func `a release build refuses a sandbox purchase link, a debug build sells there`() throws {
         let link = "https://buy.stripe.com/test_5kQ00k5qlg6w1rxcRF7st0b"
-        #expect(throws: Licensing.Configuration.Refusal.sandboxPurchase(try! IETF.RFC.`3986`.URI(link))) { try Self.configuration(.release, purchase: link) }
+        #expect(throws: Licensing.Configuration.Refusal.sandboxPurchase(try IETF.RFC.`3986`.URI(link))) { try Self.configuration(.release, purchase: link) }
         #expect(throws: Licensing.Configuration.Refusal.self) { try Self.configuration(.release, purchase: "https://BUY.stripe.com/test_x") }
         #expect(try Self.configuration(.debug, purchase: link).purchase.value == link)
         #expect(try Self.configuration(.release, purchase: "https://buy.stripe.com/5kQ00k5qlg6w").purchase.host?.registeredNameValue == "buy.stripe.com")
@@ -164,16 +164,16 @@ private let buyer = Licensing.Email("buyer@example.com")
 
     @Test func `a debug build is its own app, named ledger-dev in its links and its keychain`() throws {
         #expect(String(try Self.configuration(.debug).scheme) == "ledger-dev")
-        #expect(String(Self.configuration.scheme) == "ledger")
+        #expect(String(try Self.configuration.scheme) == "ledger")
         #expect(String(Licensing.Scheme("ledger", .debug)) == "ledger-dev")
         #expect(String(Licensing.Scheme("ledger", .release)) == "ledger")
     }
 
-    @Test func `the sandbox key can never be the live key`() {
+    @Test func `the sandbox key can never be the live key`() throws {
         #expect(throws: Licensing.Configuration.Refusal.sandboxKey) { try Self.configuration(.debug, live: Self.sandbox.publicKey) }
     }
 
-    @Test func `a key that is not base64 of 32 bytes is refused`() {
+    @Test func `a key that is not base64 of 32 bytes is refused`() throws {
         #expect(throws: Licensing.Configuration.Refusal.key("abc")) {
             try Licensing.Configuration(
                 product: "ledger",
@@ -182,9 +182,9 @@ private let buyer = Licensing.Email("buyer@example.com")
                 .debug,
                 build: Licensing.Build(version: "20261101")!,
                 trial: .seconds(14 * 86_400),
-                purchase: try! IETF.RFC.`3986`.URI("https://buy.stripe.com/live_1"),
-                resend: try! IETF.RFC.`3986`.URI("https://coenttb.com/licenses/resend"),
-                support: try! IETF.RFC.`3986`.URI("mailto:help@example.com")
+                purchase: try IETF.RFC.`3986`.URI("https://buy.stripe.com/live_1"),
+                resend: try IETF.RFC.`3986`.URI("https://coenttb.com/licenses/resend"),
+                support: try IETF.RFC.`3986`.URI("mailto:help@example.com")
             )
         }
     }
@@ -207,7 +207,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         )
     }
 
-    @Test func `a payload with a malformed day or address is no license`() {
+    @Test func `a payload with a malformed day or address is no license`() throws {
         for payload in [
             #"{"edition":"standard","email":"buyer@example.com","issued":"2026-10-30","product":"p","purchase":"c","updatesUntil":"2027-10-3"}"#,
             #"{"edition":"standard","email":"buyer@example.com","issued":"2026-02-30","product":"p","purchase":"c","updatesUntil":"2027-10-30"}"#,

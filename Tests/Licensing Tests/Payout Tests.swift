@@ -1,15 +1,18 @@
 import ISO_8601
 import Licensing
 import Testing
+import Time
 
 @Suite struct `Payout Tests` {
+    static func at(_ seconds: Int64) -> Time.Instant { Time.Instant(secondsSinceUnixEpoch: seconds) }
+
     @Test func `a month runs from its first second up to the first second of the next, in UTC`() throws {
         let january = try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2027, month: 1))
-        #expect(january == .init(from: 1_798_761_600, until: 1_801_440_000))
-        #expect(try Licensing.Payout.Period.month(of: 1_800_000_000) == january)
-        #expect(try Licensing.Payout.Period.month(of: 1_801_440_000).from == 1_801_440_000)
-        #expect(try january.previous == .init(from: 1_796_083_200, until: 1_798_761_600))
-        #expect(try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2024, month: 2)) == .init(from: 1_706_745_600, until: 1_709_251_200))
+        #expect(january == .init(from: Self.at(1_798_761_600), until: Self.at(1_801_440_000)))
+        #expect(try Licensing.Payout.Period.month(of: Self.at(1_800_000_000)) == january)
+        #expect(try Licensing.Payout.Period.month(of: Self.at(1_801_440_000)).from == Self.at(1_801_440_000))
+        #expect(try january.previous == .init(from: Self.at(1_796_083_200), until: Self.at(1_798_761_600)))
+        #expect(try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2024, month: 2)) == .init(from: Self.at(1_706_745_600), until: Self.at(1_709_251_200)))
     }
 
     @Test func `a creator's shares make one payout per currency, and a currency with nothing pays nothing`() throws {

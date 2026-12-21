@@ -1,4 +1,6 @@
+public import Cardinal
 import JSON
+public import Time
 
 extension Licensing {
     public struct Grant: Swift.Sendable, Swift.Equatable {
@@ -7,18 +9,18 @@ extension Licensing {
         public let email: Swift.String
         public let plan: Swift.String
         public let term: Term
-        public let amount: Swift.Int
+        public let amount: Cardinal
         public let currency: Swift.String
-        public let since: Swift.Int
+        public let since: Time.Instant
         public let payment: Swift.String
         public let subscription: Swift.String?
         public let test: Swift.Bool
         public let scope: Swift.String?
-        public var until: Swift.Int?
+        public var until: Time.Instant?
         public var dependencies: [Swift.String]
-        public var mailed: Swift.Int?
-        public var ended: Swift.Int?
-        public var reminded: Swift.Int?
+        public var mailed: Time.Instant?
+        public var ended: Time.Instant?
+        public var reminded: Time.Instant?
         public let holder: Swift.String?
         public let customer: Swift.String?
 
@@ -28,17 +30,17 @@ extension Licensing {
             email: Swift.String,
             plan: Swift.String,
             term: Term,
-            amount: Swift.Int,
+            amount: Cardinal,
             currency: Swift.String,
-            since: Swift.Int,
+            since: Time.Instant,
             payment: Swift.String,
             subscription: Swift.String?,
             test: Swift.Bool,
             scope: Swift.String? = nil,
-            until: Swift.Int? = nil,
+            until: Time.Instant? = nil,
             dependencies: [Swift.String] = [],
-            mailed: Swift.Int? = nil,
-            ended: Swift.Int? = nil,
+            mailed: Time.Instant? = nil,
+            ended: Time.Instant? = nil,
             holder: Swift.String? = nil,
             customer: Swift.String? = nil
         ) {

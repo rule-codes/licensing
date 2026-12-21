@@ -1,4 +1,5 @@
 public import Licensing
+public import Time
 
 extension Licensing {
     public struct Sale: Swift.Sendable {
@@ -91,7 +92,7 @@ extension Licensing.Sale {
         }
     }
 
-    public static func give(_ grant: Licensing.Grant, at moment: Swift.Int, in sale: Self) async throws(Licensing.Unavailable) -> Licensing.Grant {
+    public static func give(_ grant: Licensing.Grant, at moment: Time.Instant, in sale: Self) async throws(Licensing.Unavailable) -> Licensing.Grant {
         var held = try await sale.grants.record(grant: grant)
         guard held.mailed == nil else { return held }
         try await sale.letter(held)
@@ -100,20 +101,20 @@ extension Licensing.Sale {
         return held
     }
 
-    public func give(_ grant: Licensing.Grant, at moment: Swift.Int) async throws(Licensing.Unavailable) -> Licensing.Grant {
+    public func give(_ grant: Licensing.Grant, at moment: Time.Instant) async throws(Licensing.Unavailable) -> Licensing.Grant {
         try await Self.give(grant, at: moment, in: self)
     }
 
     public static func statement(
         for creator: Swift.String,
-        from: Swift.Int,
-        until: Swift.Int,
+        from: Time.Instant,
+        until: Time.Instant,
         by pool: Licensing.Pool,
         mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
-        let reach = Swift.max(pool.span - 1, 0) * 365 * 86_400
-        return try await sale.grants.receipts(from: from - reach, until: until)
+        let reach = Swift.Int64(Swift.max(pool.span - 1, 0) * 365 * 86_400)
+        return try await sale.grants.receipts(from: Time.Instant(secondsSinceUnixEpoch: from.seconds - reach), until: until)
             .filter { $0.receipt.test == (mode == .test) }
             .flatMap { counted in
                 counted.receipt.entries(in: pool)

@@ -1,9 +1,11 @@
+public import Cardinal
+
 extension Licensing {
     public struct Purchase: Swift.Sendable, Swift.Equatable {
         public let plan: Swift.String
         public let label: Swift.String
         public let term: Licensing.Grant.Term
-        public let amount: Swift.Int
+        public let amount: Cardinal
         public let currency: Swift.String
         public let paid: Swift.String
         public let left: Swift.String
@@ -15,7 +17,7 @@ extension Licensing {
             plan: Swift.String,
             label: Swift.String,
             term: Licensing.Grant.Term,
-            amount: Swift.Int,
+            amount: Cardinal,
             currency: Swift.String,
             paid: Swift.String,
             left: Swift.String,

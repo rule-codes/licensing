@@ -46,7 +46,7 @@ import Time
     static func event(_ delivery: Licensing.Checkout.Delivery) throws(Licensing.Checkout.Failure) -> Licensing.Meter.Event {
         guard delivery.signature != nil else { throw .forged }
         let words = String(decoding: delivery.body, as: UTF8.self).split(separator: " ").map(String.init)
-        let moment = at(Int64(delivery.moment))
+        let moment = delivery.moment
         switch (words.first, words.last) {
         case ("start", let id?):
             return .started(.init(id: id, holder: "account-7", customer: "cus_1", price: "price_1", since: moment, test: true))
@@ -80,8 +80,8 @@ import Time
         )
     }
 
-    static func delivery(_ words: String, at moment: Int = 1_800_000_000, signature: String? = "signed") -> Licensing.Checkout.Delivery {
-        .init(body: Array(words.utf8), signature: signature, moment: moment)
+    static func delivery(_ words: String, at moment: Int64 = 1_800_000_000, signature: String? = "signed") -> Licensing.Checkout.Delivery {
+        .init(body: Array(words.utf8), signature: signature, moment: at(moment))
     }
 
     @Test(.timeLimit(.minutes(1))) func `the page to subscribe is asked of the meter for the price and the account, and only without a running subscription`() async throws {

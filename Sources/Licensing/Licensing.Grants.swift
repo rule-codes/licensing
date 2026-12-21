@@ -1,4 +1,5 @@
 public import Interface
+public import Time
 
 extension Licensing {
     @Interface(inputConformances: ["Swift.Equatable", "Swift.Sendable"])
@@ -8,14 +9,14 @@ extension Licensing {
             func grant(payment: Swift.String) async throws(Licensing.Unavailable) -> Licensing.Grant?
             func held(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func entitled(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
-            func mailed(payment: Swift.String, moment: Swift.Int) async throws(Licensing.Unavailable)
+            func mailed(payment: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
             func depends(payment: Swift.String, dependencies: [Swift.String]) async throws(Licensing.Unavailable)
             func received(receipt: Licensing.Receipt) async throws(Licensing.Unavailable) -> Swift.Bool
-            func receipts(from: Swift.Int, until: Swift.Int) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Counted]
-            func extended(payment: Swift.String, until: Swift.Int) async throws(Licensing.Unavailable) -> Licensing.Grant?
-            func lapsing(before: Swift.Int) async throws(Licensing.Unavailable) -> [Licensing.Grant]
-            func reminded(payment: Swift.String, moment: Swift.Int) async throws(Licensing.Unavailable)
-            func ended(subscription: Swift.String, moment: Swift.Int) async throws(Licensing.Unavailable) -> Swift.Int
+            func receipts(from: Time.Instant, until: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Counted]
+            func extended(payment: Swift.String, until: Time.Instant) async throws(Licensing.Unavailable) -> Licensing.Grant?
+            func lapsing(before: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Grant]
+            func reminded(payment: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
+            func ended(subscription: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable) -> Swift.Int
         }
     }
 }

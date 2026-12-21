@@ -1,11 +1,12 @@
 public import ISO_8601
+public import Time
 
 extension Licensing.Payout {
     public struct Period: Swift.Sendable, Swift.Hashable {
-        public let from: Swift.Int
-        public let until: Swift.Int
+        public let from: Time.Instant
+        public let until: Time.Instant
 
-        public init(from: Swift.Int, until: Swift.Int) {
+        public init(from: Time.Instant, until: Time.Instant) {
             self.from = from
             self.until = until
         }
@@ -17,17 +18,22 @@ extension Licensing.Payout.Period {
         let next = month.month == 12 ? (month.year + 1, 1) : (month.year, month.month + 1)
         let from = try ISO.`8601`.CalendarDate(year: month.year, month: month.month, day: 1)
         let until = try ISO.`8601`.CalendarDate(year: next.0, month: next.1, day: 1)
-        self.init(from: from.daysSinceUnixEpoch * Self.day, until: until.daysSinceUnixEpoch * Self.day)
+        self.init(from: Self.instant(of: from.daysSinceUnixEpoch), until: Self.instant(of: until.daysSinceUnixEpoch))
     }
 
-    public static func month(of moment: Swift.Int) throws(ISO.`8601`.CalendarDate.Error) -> Self {
-        let days = moment >= 0 ? moment / day : -((-moment + day - 1) / day)
+    public static func month(of moment: Time.Instant) throws(ISO.`8601`.CalendarDate.Error) -> Self {
+        let seconds = Swift.Int(moment.seconds)
+        let days = seconds >= 0 ? seconds / day : -((-seconds + day - 1) / day)
         return try Self(ISO.`8601`.CalendarDate.Month(ISO.`8601`.CalendarDate(daysSinceUnixEpoch: days)))
     }
 
     public var previous: Self {
-        get throws(ISO.`8601`.CalendarDate.Error) { try Self.month(of: from - 1) }
+        get throws(ISO.`8601`.CalendarDate.Error) { try Self.month(of: Time.Instant(secondsSinceUnixEpoch: from.seconds - 1)) }
     }
 
     static let day = 86_400
+
+    static func instant(of days: Swift.Int) -> Time.Instant {
+        Time.Instant(secondsSinceUnixEpoch: Swift.Int64(days * day))
+    }
 }

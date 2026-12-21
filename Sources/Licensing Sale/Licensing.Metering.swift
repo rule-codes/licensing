@@ -45,7 +45,7 @@ extension Licensing.Metering {
         } catch {
             throw Failure(error)
         }
-        let moment = Time.Instant(secondsSinceUnixEpoch: Swift.Int64(delivery.moment))
+        let moment = delivery.moment
         do throws(Licensing.Unavailable) {
             switch event {
             case .started(let subscription):

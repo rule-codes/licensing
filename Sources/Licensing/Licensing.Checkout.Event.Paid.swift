@@ -1,3 +1,5 @@
+public import Cardinal
+
 extension Licensing.Checkout.Event {
     public struct Paid: Swift.Sendable, Swift.Equatable {
         public let payment: Swift.String
@@ -5,8 +7,8 @@ extension Licensing.Checkout.Event {
         public let email: Swift.String
         public let plan: Swift.String
         public let term: Licensing.Grant.Term
-        public let amount: Swift.Int
-        public let tax: Swift.Int
+        public let amount: Cardinal
+        public let tax: Cardinal
         public let currency: Swift.String
         public let subscription: Swift.String?
         public let test: Swift.Bool
@@ -19,8 +21,8 @@ extension Licensing.Checkout.Event {
             email: Swift.String,
             plan: Swift.String,
             term: Licensing.Grant.Term,
-            amount: Swift.Int,
-            tax: Swift.Int = 0,
+            amount: Cardinal,
+            tax: Cardinal = 0,
             currency: Swift.String,
             subscription: Swift.String?,
             test: Swift.Bool,

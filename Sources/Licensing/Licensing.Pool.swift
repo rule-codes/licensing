@@ -2,11 +2,11 @@ public import Cardinal
 
 extension Licensing {
     public struct Pool: Swift.Sendable, Swift.Equatable {
-        public let percent: Swift.Int
+        public let percent: Cardinal
         public let packages: [Package]
         public let years: Cardinal
 
-        public init(percent: Swift.Int, packages: [Package], years: Cardinal = 1) {
+        public init(percent: Cardinal, packages: [Package], years: Cardinal = 1) {
             self.years = years
             self.percent = percent
             self.packages = packages
@@ -15,21 +15,21 @@ extension Licensing {
 }
 
 extension Licensing.Pool {
-    public static func parts(of received: Swift.Int, over dependencies: [Swift.String], in pool: Self) -> [Part] {
+    public static func parts(of received: Cardinal, over dependencies: [Swift.String], in pool: Self) -> [Part] {
         let names = Swift.Set(dependencies).sorted()
-        let total = received > 0 ? received * pool.percent / 100 : 0
+        let total = Swift.Int(clamping: received) * Swift.Int(clamping: pool.percent) / 100
         guard total > 0, !names.isEmpty else { return [] }
         let known = pool.packages.reduce(into: [Swift.String: Package]()) { $0[$1.name] = $1 }
         let packages = names.map { known[$0] ?? Package(name: $0, creators: []) }
-        let shares = divide(total, by: packages.map(\.weight))
+        let shares = divide(total, by: packages.map { Swift.Int(clamping: $0.weight) })
         var parts: [Part] = []
         for (package, share) in zip(packages, shares) where share > 0 {
             if package.creators.isEmpty {
-                parts.append(Part(package: package.name, creator: nil, amount: share))
+                parts.append(Part(package: package.name, creator: nil, amount: Cardinal(UInt(share))))
             } else {
                 let creators = package.creators.sorted()
                 for (creator, amount) in zip(creators, divide(share, by: creators.map { _ in 1 })) where amount > 0 {
-                    parts.append(Part(package: package.name, creator: creator, amount: amount))
+                    parts.append(Part(package: package.name, creator: creator, amount: Cardinal(UInt(amount))))
                 }
             }
         }
@@ -48,13 +48,13 @@ extension Licensing.Pool {
 }
 
 extension Licensing.Pool {
-    public static func statement(for creator: Swift.String, of payments: [(received: Swift.Int, dependencies: [Swift.String])], in pool: Self) -> [Part] {
+    public static func statement(for creator: Swift.String, of payments: [(received: Cardinal, dependencies: [Swift.String])], in pool: Self) -> [Part] {
         payments.flatMap { parts(of: $0.received, over: $0.dependencies, in: pool) }.filter { $0.creator == creator }
     }
 }
 
 extension Licensing.Pool.Package {
-    public static let light = 1
+    public static let light = Cardinal.one
 }
 
 extension Licensing.Pool {

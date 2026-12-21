@@ -1,3 +1,4 @@
+import Cardinal
 public import Licensing
 public import SQL
 import SQL_Macros
@@ -79,19 +80,19 @@ extension Licensing.Grant.Record {
             email: grant.email,
             plan: grant.plan,
             term: grant.term.rawValue,
-            amount: grant.amount,
+            amount: Swift.Int(clamping: grant.amount),
             currency: grant.currency,
-            since: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(grant.since)),
+            since: grant.since,
             subscription: grant.subscription,
             test: grant.test,
             scope: grant.scope,
-            until: grant.until.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
+            until: grant.until,
             dependencies: grant.dependencies.joined(separator: "\n"),
-            mailed: grant.mailed.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
-            ended: grant.ended.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) },
+            mailed: grant.mailed,
+            ended: grant.ended,
             holder: grant.holder,
             customer: grant.customer,
-            reminded: grant.reminded.map { Time.Instant(secondsSinceUnixEpoch: Swift.Int64($0)) }
+            reminded: grant.reminded
         )
     }
 
@@ -140,20 +141,20 @@ extension Licensing.Grant {
             email: record.email,
             plan: record.plan,
             term: Term(rawValue: record.term) ?? .once,
-            amount: record.amount,
+            amount: Cardinal(Swift.UInt(clamping: record.amount)),
             currency: record.currency,
-            since: Swift.Int(record.since.seconds),
+            since: record.since,
             payment: record.payment,
             subscription: record.subscription,
             test: record.test,
             scope: record.scope,
-            until: record.until.map { Swift.Int($0.seconds) },
+            until: record.until,
             dependencies: record.dependencies.split(separator: "\n").map(Swift.String.init),
-            mailed: record.mailed.map { Swift.Int($0.seconds) },
-            ended: record.ended.map { Swift.Int($0.seconds) },
+            mailed: record.mailed,
+            ended: record.ended,
             holder: record.holder,
             customer: record.customer
         )
-        self.reminded = record.reminded.map { Swift.Int($0.seconds) }
+        self.reminded = record.reminded
     }
 }

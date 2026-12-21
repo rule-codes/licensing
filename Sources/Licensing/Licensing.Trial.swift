@@ -12,7 +12,7 @@ extension Licensing {
 
         init?(text: String) {
             let fields = text.split(whereSeparator: \.isWhitespace).map { Self.seconds($0) }
-            guard (1...2).contains(fields.count), let start = fields[0], let seen = fields.last ?? nil,
+            guard (1...2).contains(fields.count), let start = fields[0], let seen = fields.last.flatMap({ $0 }),
                 [start, seen].allSatisfy({ $0 > 1_577_836_800 && $0 < 4_102_444_800 }), start <= seen
             else { return nil }
             self.init(start: Time.Instant(secondsSinceUnixEpoch: start), seen: Time.Instant(secondsSinceUnixEpoch: seen))

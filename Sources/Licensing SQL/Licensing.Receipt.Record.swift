@@ -1,3 +1,4 @@
+import Cardinal
 public import Licensing
 public import SQL
 import SQL_Macros
@@ -34,10 +35,10 @@ extension Licensing.Receipt.Record {
             id: receipt.id,
             payment: receipt.payment,
             subscription: receipt.subscription,
-            amount: receipt.amount,
-            tax: receipt.tax,
+            amount: Swift.Int(clamping: receipt.amount),
+            tax: Swift.Int(clamping: receipt.tax),
             currency: receipt.currency,
-            moment: Time.Instant(secondsSinceUnixEpoch: Swift.Int64(receipt.moment)),
+            moment: receipt.moment,
             test: receipt.test
         )
     }
@@ -53,10 +54,10 @@ extension Licensing.Receipt {
             id: record.id,
             payment: record.payment,
             subscription: record.subscription,
-            amount: record.amount,
-            tax: record.tax,
+            amount: Cardinal(Swift.UInt(clamping: record.amount)),
+            tax: Cardinal(Swift.UInt(clamping: record.tax)),
             currency: record.currency,
-            moment: Swift.Int(record.moment.seconds),
+            moment: record.moment,
             test: record.test
         )
     }

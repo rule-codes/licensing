@@ -18,9 +18,10 @@ extension Licensing.Acknowledgements.Shipped {
         manifest: @escaping (Package.Dependency.Evaluation.Identity) -> Package.Manifest.Evaluation?
     ) {
         var walk = Walk(manifest: manifest)
-        for name in products where root.products.contains(where: { $0.name == name }) {
+        let available = Swift.Set(root.products.map(\.name))
+        for name in products where available.contains(name) {
             walk.product(name, in: nil, root)
         }
-        self.init(packages: walk.shipped, missing: products.filter { name in !root.products.contains { $0.name == name } })
+        self.init(packages: walk.shipped, missing: products.filter { !available.contains($0) })
     }
 }

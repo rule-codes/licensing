@@ -5,8 +5,11 @@ import Licensing_Schema
 import Licensing_Store
 import SQLite
 import Testing
+import Time
 
 @Suite struct `Licensing.Sale Tests` {
+    static func at(_ seconds: Int64) -> Time.Instant { Time.Instant(secondsSinceUnixEpoch: seconds) }
+
     static let signed = "signed"
     static let payment = "cs_test_a1B2c3D4e5F6g7H8"
 
@@ -72,8 +75,8 @@ import Testing
         )
     }
 
-    static func delivery(_ name: String, at moment: Int = 1_800_000_000, signature: String? = signed) -> Licensing.Checkout.Delivery {
-        .init(body: Array(name.utf8), signature: signature, moment: moment)
+    static func delivery(_ name: String, at moment: Int64 = 1_800_000_000, signature: String? = signed) -> Licensing.Checkout.Delivery {
+        .init(body: Array(name.utf8), signature: signature, moment: at(moment))
     }
 
     @Test(.timeLimit(.minutes(1))) func `a confirmed payment gives one licence and one letter, however often it is reported`() async throws {
@@ -85,7 +88,7 @@ import Testing
             return
         }
         #expect(grant.number == "RC-E5F6G7H8")
-        #expect(grant.mailed == 1_800_000_000)
+        #expect(grant.mailed == Self.at(1_800_000_000))
         #expect(try await sale.grants.grant(payment: Self.payment) == grant)
         let again = try await sale.receive(Self.delivery("paid", at: 1_800_000_100))
         #expect(again == .known(grant))
@@ -99,7 +102,7 @@ import Testing
                     term: .yearly,
                     amount: 605_000,
                     currency: "eur",
-                    since: 1_800_000_000,
+                    since: Self.at(1_800_000_000),
                     payment: Self.payment,
                     subscription: "sub_1",
                     test: true
@@ -144,19 +147,19 @@ import Testing
             term: .once,
             amount: 0,
             currency: "eur",
-            since: 1_800_000_000,
+            since: Self.at(1_800_000_000),
             payment: "gift_contribution_42",
             subscription: nil,
             test: false,
             scope: "html",
-            until: 1_831_536_000
+            until: Self.at(1_831_536_000)
         )
-        let first = try await sale.give(gift, at: 1_800_000_000)
-        let second = try await sale.give(gift, at: 1_800_000_500)
+        let first = try await sale.give(gift, at: Self.at(1_800_000_000))
+        let second = try await sale.give(gift, at: Self.at(1_800_000_500))
         #expect(first == second)
-        #expect(first.mailed == 1_800_000_000)
+        #expect(first.mailed == Self.at(1_800_000_000))
         #expect(first.scope == "html")
-        #expect(first.until == 1_831_536_000)
+        #expect(first.until == Self.at(1_831_536_000))
         #expect(await letters.sent == [gift])
     }
 
@@ -170,27 +173,27 @@ import Testing
             term: .once,
             amount: 0,
             currency: "eur",
-            since: 1_800_000_000,
+            since: Self.at(1_800_000_000),
             payment: "gift_holder_7",
             subscription: nil,
             test: false,
-            until: 1_831_536_000
+            until: Self.at(1_831_536_000)
         )
-        _ = try await sale.give(gift, at: 1_800_000_000)
-        #expect(try await sale.grants.lapsing(before: 1_831_000_000).isEmpty)
-        #expect(try await sale.grants.lapsing(before: 1_831_600_000).map(\.payment) == ["gift_holder_7"])
-        try await sale.grants.reminded(payment: "gift_holder_7", moment: 1_829_000_000)
-        #expect(try await sale.grants.lapsing(before: 1_831_600_000).isEmpty)
-        let moved = try await sale.grants.extended(payment: "gift_holder_7", until: 1_863_072_000)
-        #expect(moved?.until == 1_863_072_000)
+        _ = try await sale.give(gift, at: Self.at(1_800_000_000))
+        #expect(try await sale.grants.lapsing(before: Self.at(1_831_000_000)).isEmpty)
+        #expect(try await sale.grants.lapsing(before: Self.at(1_831_600_000)).map(\.payment) == ["gift_holder_7"])
+        try await sale.grants.reminded(payment: "gift_holder_7", moment: Self.at(1_829_000_000))
+        #expect(try await sale.grants.lapsing(before: Self.at(1_831_600_000)).isEmpty)
+        let moved = try await sale.grants.extended(payment: "gift_holder_7", until: Self.at(1_863_072_000))
+        #expect(moved?.until == Self.at(1_863_072_000))
         #expect(moved?.reminded == nil)
         #expect(try await sale.grants.grant(payment: "gift_holder_7") == moved)
-        #expect(try await sale.grants.lapsing(before: 1_863_100_000).map(\.payment) == ["gift_holder_7"])
-        #expect(try await sale.grants.extended(payment: "gift_nobody", until: 1) == nil)
+        #expect(try await sale.grants.lapsing(before: Self.at(1_863_100_000)).map(\.payment) == ["gift_holder_7"])
+        #expect(try await sale.grants.extended(payment: "gift_nobody", until: Self.at(1)) == nil)
 
         #expect(try await sale.receive(Self.delivery("paid")) != .ignored)
         let paid = try #require(try await sale.grants.grant(payment: Self.payment))
-        #expect(try await sale.grants.extended(payment: paid.payment, until: 1) == nil)
+        #expect(try await sale.grants.extended(payment: paid.payment, until: Self.at(1)) == nil)
         #expect(try await sale.grants.grant(payment: paid.payment) == paid)
     }
 
@@ -201,7 +204,7 @@ import Testing
         #expect(try await sale.grants.grant(payment: "cs_test_once0001")?.term == .once)
         #expect(try await sale.receive(Self.delivery("ended", at: 1_800_000_500)) == .ended(1))
         #expect(try await sale.receive(Self.delivery("ended", at: 1_800_000_600)) == .ended(0))
-        #expect(try await sale.grants.grant(payment: Self.payment)?.ended == 1_800_000_500)
+        #expect(try await sale.grants.grant(payment: Self.payment)?.ended == Self.at(1_800_000_500))
         #expect(try await sale.grants.grant(payment: "cs_test_once0001")?.ended == nil)
     }
 
@@ -228,11 +231,11 @@ import Testing
                 term: .yearly,
                 amount: 605_000,
                 currency: "eur",
-                since: 1_800_000_000,
+                since: Self.at(1_800_000_000),
                 payment: payment,
                 subscription: nil,
                 test: test,
-                until: 1_831_536_000,
+                until: Self.at(1_831_536_000),
                 holder: "buyer@example.com"
             )
         }
@@ -241,7 +244,7 @@ import Testing
         #expect(try await sale.grants.entitled(holder: "buyer@example.com").map(\.payment) == ["cs_live_0000001"])
         #expect(try await sale.grants.grant(payment: "cs_test_0000002")?.test == true)
         #expect(try await sale.grants.held(holder: "buyer@example.com").count == 2)
-        #expect(try await sale.grants.lapsing(before: 1_831_600_000).map(\.payment) == ["cs_live_0000001"])
+        #expect(try await sale.grants.lapsing(before: Self.at(1_831_600_000)).map(\.payment) == ["cs_live_0000001"])
     }
 
     @Test func `a purchase holds the email and company of its buyer`() {
@@ -308,24 +311,24 @@ import Testing
         #expect(try await sale.receive(Self.delivery("invoice")) == .received(false))
         _ = try await sale.receive(Self.delivery("once", at: 1_800_000_100))
 
-        let counted = try await sale.grants.receipts(from: 0, until: 2_000_000_000)
+        let counted = try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000))
         #expect(counted.map(\.receipt.id) == ["in_1", "cs_test_once0001"])
         #expect(counted.map(\.receipt.net) == [500_000, 605_000])
         #expect(counted.map(\.dependencies) == [["html", "json"], []])
 
         let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: ["ada"]), .init(name: "json", creators: ["grace"])])
-        let lines = try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, mode: .test, in: sale)
+        let lines = try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: pool, mode: .test, in: sale)
         #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: "ada", amount: 187_500))])
-        #expect(try await Licensing.Sale.statement(for: "ada", from: 0, until: 2_000_000_000, by: pool, in: sale).isEmpty)
+        #expect(try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: pool, in: sale).isEmpty)
 
         try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"])
         let spread = Licensing.Pool(percent: 50, packages: pool.packages, years: 5)
-        let year = 365 * 86_400
-        let first = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100, until: 1_800_000_100 + year, by: spread, mode: .test, in: sale)
+        let year: Int64 = 365 * 86_400
+        let first = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100), until: Self.at(1_800_000_100 + year), by: spread, mode: .test, in: sale)
         #expect(first.map(\.part.amount) == [60_500])
-        let third = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 2 * year, until: 1_800_000_100 + 3 * year, by: spread, mode: .test, in: sale)
+        let third = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100 + 2 * year), until: Self.at(1_800_000_100 + 3 * year), by: spread, mode: .test, in: sale)
         #expect(third.map(\.part.amount) == [60_500])
-        let sixth = try await Licensing.Sale.statement(for: "ada", from: 1_800_000_100 + 5 * year, until: 1_800_000_100 + 6 * year, by: spread, mode: .test, in: sale)
+        let sixth = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100 + 5 * year), until: Self.at(1_800_000_100 + 6 * year), by: spread, mode: .test, in: sale)
         #expect(sixth.isEmpty)
     }
 }

@@ -6,8 +6,8 @@ import Time
     static let start = Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)
     static let day: Swift.Duration = .seconds(86_400)
 
-    @Test func `setting the clock back never gives back trial days`() {
-        let configuration = `Status Tests`.configuration
+    @Test func `setting the clock back never gives back trial days`() throws {
+        let configuration = try `Status Tests`.configuration
         let kept = Licensing.Trial(start: Self.start, seen: Self.start + Self.day * 30).text
         let trial = Licensing.Trial.reconcile([kept, nil], now: Self.start)
         let status = Licensing.Status(configuration, key: nil, trialStart: trial.start(at: Self.start), now: Self.start)
@@ -34,8 +34,8 @@ import Time
         #expect(Licensing.Trial.reconcile(["nan", "1e300", "12", nil], now: now) == Licensing.Trial(start: now, seen: now))
     }
 
-    @Test func `a record that starts in the future begins the trial now, and it runs out`() {
-        let configuration = `Status Tests`.configuration
+    @Test func `a record that starts in the future begins the trial now, and it runs out`() throws {
+        let configuration = try `Status Tests`.configuration
         let future = Time.Instant(secondsSinceUnixEpoch: 4_070_908_800)
         let forged = Licensing.Trial(start: future, seen: future).text
         let trial = Licensing.Trial.reconcile([forged, forged], now: Self.start)
