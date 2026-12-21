@@ -243,6 +243,7 @@ let package = Package(
             name: "Licensing Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 8032", package: "ietf-rfc-8032"),
