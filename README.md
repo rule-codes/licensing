@@ -16,7 +16,7 @@ features and then by fix, so a fix to older features never replaces a later feat
 | Target | What it holds |
 |---|---|
 | `Licensing` | The core: the payload (`Licensing.License`), the key a buyer pastes (`Licensing.Key`), signing and checking, build versions; `Configuration` and `Status` (trial, licensed, expired); revocations, updates and payouts; the interfaces `Licensing.Checkout`, `Licensing.Meter`, `Licensing.Grants`, `Licensing.Subscriptions` and `Licensing.Payouts`. |
-| `Licensing Keychain` | An app's key and trial start in the login keychain. |
+| `Licensing Keychain` | An app's key, its trial start and its days of use in the login keychain. |
 | `Licensing SQL`, `Licensing Schema`, `Licensing Store` | A grant (`Licensing.Grant`: a commercial licence someone paid for) as a row, the migrator of the `grants` table, and `Licensing.Grants` over any ISO 9075 database. The same for a subscription per used unit: the tables `subscriptions` and `usage`, and `Licensing.Subscriptions`. `Migrations.lock` holds each migration's hash. |
 | `Licensing Sale` | `Licensing.Sale`: a delivery becomes a recorded grant and one letter, once; an ended subscription ends its grants. A host composes it; the offer (what is sold and for how much) is the host's. `Licensing.Metering`: a subscription per used unit, see below. |
 

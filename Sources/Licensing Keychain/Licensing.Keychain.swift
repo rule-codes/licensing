@@ -89,12 +89,26 @@
             return min(installed ?? now, now)
         }
 
+        static func used(_ keychain: Self, _ now: Time.Instant, on day: Int64?) -> Int {
+            let file = Self.file(keychain)
+            var trial = Licensing.Trial.reconcile([Self.recorded(keychain), Self.read(file)], now: now)
+            if let day { trial = trial.using(day) }
+            _ = Self.record(keychain, trial.text)
+            _ = Self.write(trial.text, to: file)
+            return trial.used
+        }
+
         public func key() throws(Keychain_Security::Keychain.Error) -> Swift.String? { try Self.key(self) }
 
         public func store(_ key: Swift.String?) throws(Keychain_Security::Keychain.Error) { try Self.store(self, key) }
 
         public func trial(_ now: Time.Instant, installed: Time.Instant? = nil) -> Time.Instant {
             Self.trial(self, now, installed: installed)
+        }
+
+        /// The days of use counted so far, with `day` counted first when it is given.
+        public func used(_ now: Time.Instant, on day: Int64? = nil) -> Int {
+            Self.used(self, now, on: day)
         }
     }
 

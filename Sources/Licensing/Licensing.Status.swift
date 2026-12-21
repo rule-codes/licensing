@@ -9,6 +9,7 @@ extension Licensing {
 }
 
 extension Licensing.Status {
+    /// A trial of calendar days: it ends `configuration.trial` after `trialStart`.
     public init(
         _ configuration: Licensing.Configuration,
         key: String?,
@@ -16,22 +17,36 @@ extension Licensing.Status {
         now: Time.Instant,
         revocations: Licensing.Revocations? = nil
     ) {
+        let seconds = now.seconds - trialStart.seconds
+        let elapsed = Int(max(0, min(seconds, 3_650 * 86_400)) / 86_400)
+        self = Self.status(configuration, key: key, elapsed: elapsed, revocations: revocations)
+    }
+
+    /// A trial of days of use: `used` counts the days on which the app was used, today included once it is one.
+    /// The trial lasts as many days of use as `configuration.trial` has days.
+    public init(
+        _ configuration: Licensing.Configuration,
+        key: String?,
+        used: Int,
+        revocations: Licensing.Revocations? = nil
+    ) {
+        self = Self.status(configuration, key: key, elapsed: max(0, min(used, 3_650) - 1), revocations: revocations)
+    }
+
+    static func status(_ configuration: Licensing.Configuration, key: String?, elapsed: Int, revocations: Licensing.Revocations?) -> Self {
         var failure: Licensing.Failure?
         if let key {
             do throws(Licensing.Failure) {
                 let license = try configuration.license(Licensing.Key(key))
                 if revocations?.revokes(license) == true { throw .revoked }
-                self = .licensed(license)
-                return
+                return .licensed(license)
             } catch {
                 failure = error
             }
         }
-        let seconds = now.seconds - trialStart.seconds
-        let elapsed = Int(max(0, min(seconds, 3_650 * 86_400)) / 86_400)
         let days = Int(configuration.trial.components.seconds / 86_400)
         let left = days - 1 - elapsed
-        self = left >= 0 ? .trial(daysLeft: left) : .expired(failure)
+        return left >= 0 ? .trial(daysLeft: left) : .expired(failure)
     }
 
     public var allowed: Bool { Bool(allowing: self) }

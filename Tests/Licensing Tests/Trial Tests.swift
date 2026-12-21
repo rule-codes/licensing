@@ -45,4 +45,42 @@ import Time
         let status = Licensing.Status(configuration, key: nil, trialStart: kept.start(at: later), now: later)
         #expect(status == .expired(nil))
     }
+
+    @Test func `a trial of days of use lasts fourteen days of use, however far apart`() throws {
+        let configuration = try `Status Tests`.configuration
+        let first = Licensing.Trial.day(Self.start, offset: 0)
+        var trial = Licensing.Trial(start: Self.start, seen: Self.start)
+        #expect(Licensing.Status(configuration, key: nil, used: trial.used) == .trial(daysLeft: 13))
+        for use in 0..<14 { trial = trial.using(first + Int64(use) * 10) }
+        #expect(trial.used == 14)
+        #expect(Licensing.Status(configuration, key: nil, used: trial.used) == .trial(daysLeft: 0))
+        trial = trial.using(first + 300)
+        #expect(Licensing.Status(configuration, key: nil, used: trial.used) == .expired(nil))
+    }
+
+    @Test func `a day of use counts once, and a day before the last one counted never does`() {
+        let day = Licensing.Trial.day(Self.start, offset: 0)
+        let trial = Licensing.Trial(start: Self.start, seen: Self.start).using(day).using(day).using(day - 3)
+        #expect(trial.used == 1)
+        #expect(trial.using(day + 1).used == 2)
+    }
+
+    @Test func `a day is a calendar day where the person is`() {
+        let midnight = Self.start
+        #expect(Licensing.Trial.day(midnight + .seconds(23 * 3_600), offset: 0) == Licensing.Trial.day(midnight, offset: 0))
+        #expect(Licensing.Trial.day(midnight + .seconds(23 * 3_600), offset: 3_600) == Licensing.Trial.day(midnight, offset: 0) + 1)
+        #expect(Licensing.Trial.day(midnight - .seconds(1), offset: -3_600) == Licensing.Trial.day(midnight, offset: 0) - 1)
+    }
+
+    @Test func `the days of use survive in the record, and the most counted wins`() {
+        let day = Licensing.Trial.day(Self.start, offset: 0)
+        let used = Licensing.Trial(start: Self.start, seen: Self.start, used: 5, day: day + 4)
+        let fewer = Licensing.Trial(start: Self.start, seen: Self.start, used: 2, day: day + 1)
+        let old = Licensing.Trial(start: Self.start, seen: Self.start).text
+        let kept = Licensing.Trial.reconcile([fewer.text, used.text, old], now: Self.start + Self.day * 5)
+        #expect(kept.used == 5)
+        #expect(kept.day == day + 4)
+        #expect(Licensing.Trial.reconcile([old], now: Self.start).used == 0)
+        #expect(Licensing.Trial.reconcile(["\(Self.start.seconds) \(Self.start.seconds) 99999 \(day)"], now: Self.start).used == 0)
+    }
 }
