@@ -1,3 +1,4 @@
+import ISO_4217
 import ISO_9075_Call_Level_Interface
 import Licensing
 import Licensing_SQL
@@ -28,11 +29,11 @@ extension Licensing.Schema {
                 payment: "p",
                 number: "n",
                 licensee: "l",
-                email: "e",
+                email: .init("e"),
                 plan: "plan",
                 term: "once",
                 amount: 0,
-                currency: "eur",
+                currency: .eur,
                 since: Self.instant(1_700_000_001),
                 subscription: nil,
                 test: true,
@@ -67,7 +68,7 @@ extension Licensing.Schema {
                 amount: 1,
                 tax: 0,
                 fee: 0,
-                currency: "eur",
+                currency: .eur,
                 moment: Self.instant(1_700_000_006),
                 test: true,
                 intent: nil,
@@ -81,6 +82,7 @@ extension Licensing.Schema {
                 try Licensing.Receipt.Record.of("r").fetch.one(connection)
             }
             #expect(read == record)
+            #expect(try await Self.stored("currency", of: "receipts", in: database) == [.text("eur")])
             #expect(try await Self.stored("moment", of: "receipts", in: database) == [.int(1_700_000_006)])
             #expect(try await Self.stored("divided", of: "receipts", in: database) == [.int(1_700_000_007)])
         }

@@ -1,4 +1,5 @@
 import Cardinal
+import ISO_4217
 import Licensing
 import Licensing_Sale
 import Licensing_Schema
@@ -32,11 +33,11 @@ import Time
             .init(
                 payment: payment,
                 licensee: "Example B.V.",
-                email: "buyer@example.com",
+                email: .init("buyer@example.com"),
                 plan: "small",
                 term: subscription == nil ? .once : .yearly,
                 amount: 605_000,
-                currency: "eur",
+                currency: .eur,
                 subscription: subscription,
                 test: true,
                 holder: holder,
@@ -49,12 +50,12 @@ import Time
         "paid": paid(),
         "once": paid("cs_test_once0001", subscription: nil),
         "account": paid(holder: "buyer@example.com", customer: "cus_1"),
-        "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
-        "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
+        "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: .eur, test: true),
+        "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: .eur, test: true),
         "returned": .refunded(intent: "pi_in_1", total: 302_500, test: true),
         "emptied": .refunded(intent: "pi_in_1", total: 605_000, test: true),
         "elsewhere": .refunded(intent: "pi_unknown", total: 1, test: true),
-        "later": .received(id: "in_3", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
+        "later": .received(id: "in_3", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: .eur, test: true),
         "ended": .ended(subscription: "sub_1"),
         "other": .other,
     ]
@@ -112,11 +113,11 @@ import Time
                 Licensing.Grant(
                     number: "RC-E5F6G7H8",
                     licensee: "Example B.V.",
-                    email: "buyer@example.com",
+                    email: .init("buyer@example.com"),
                     plan: "small",
                     term: .yearly,
                     amount: 605_000,
-                    currency: "eur",
+                    currency: .eur,
                     since: Self.at(1_800_000_000),
                     payment: Self.payment,
                     subscription: "sub_1",
@@ -157,11 +158,11 @@ import Time
         let gift = Licensing.Grant(
             number: Licensing.Grant.number("RC", for: "gift_contribution_42"),
             licensee: "Maker B.V.",
-            email: "maker@example.org",
+            email: .init("maker@example.org"),
             plan: "contribution",
             term: .once,
             amount: 0,
-            currency: "eur",
+            currency: .eur,
             since: Self.at(1_800_000_000),
             payment: "gift_contribution_42",
             subscription: nil,
@@ -183,11 +184,11 @@ import Time
         let gift = Licensing.Grant(
             number: Licensing.Grant.number("RC", for: "gift_holder_7"),
             licensee: "Maker B.V.",
-            email: "maker@example.org",
+            email: .init("maker@example.org"),
             plan: "free-revenue",
             term: .once,
             amount: 0,
-            currency: "eur",
+            currency: .eur,
             since: Self.at(1_800_000_000),
             payment: "gift_holder_7",
             subscription: nil,
@@ -241,11 +242,11 @@ import Time
             Licensing.Grant(
                 number: Licensing.Grant.number("RC", for: payment),
                 licensee: "Example B.V.",
-                email: "buyer@example.com",
+                email: .init("buyer@example.com"),
                 plan: "small",
                 term: .yearly,
                 amount: 605_000,
-                currency: "eur",
+                currency: .eur,
                 since: Self.at(1_800_000_000),
                 payment: payment,
                 subscription: nil,
@@ -268,13 +269,13 @@ import Time
             label: "Small",
             term: .yearly,
             amount: 1,
-            currency: "eur",
+            currency: .eur,
             paid: "a",
             left: "b",
-            email: "buyer@example.com",
+            email: .init("buyer@example.com"),
             company: "Example B.V."
         )
-        #expect(purchase.email == "buyer@example.com")
+        #expect(purchase.email == .init("buyer@example.com"))
         #expect(purchase.company == "Example B.V.")
     }
 
@@ -333,7 +334,7 @@ import Time
 
         let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: [Self.ada]), .init(name: "json", creators: [Self.grace])])
         let lines = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: pool, mode: .test, in: sale)
-        #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: Self.ada, amount: 187_500))])
+        #expect(lines == [.init(receipt: "in_1", currency: .eur, part: .init(package: "html", creator: Self.ada, amount: 187_500))])
         #expect(try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: pool, in: sale).isEmpty)
 
         try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"], moment: Self.at(1_800_000_100))
@@ -390,7 +391,7 @@ import Time
         _ = try await sale.receive(Self.delivery("paid"))
         try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("invoice"))
-        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: "eur", moment: Self.at(1_800_000_500), test: true)
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: .eur, moment: Self.at(1_800_000_500), test: true)
         #expect(try await Licensing.Sale.refund(refund, in: sale))
         #expect(try await Licensing.Sale.refund(refund, in: sale) == false)
         let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
@@ -475,7 +476,7 @@ import Time
         _ = try await sale.receive(Self.delivery("paid"))
         try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("invoice"))
-        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 605_000, currency: "eur", moment: Self.at(1_802_000_000), test: true)
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 605_000, currency: .eur, moment: Self.at(1_802_000_000), test: true)
         #expect(try await Licensing.Sale.refund(refund, in: sale))
         _ = try await sale.receive(Self.delivery("feed", at: 1_804_000_000))
         _ = try await sale.receive(Self.delivery("later", at: 1_807_000_000))
@@ -497,11 +498,11 @@ import Time
         let gift = Licensing.Grant(
             number: Licensing.Grant.number("RC", for: "gift_contribution_42"),
             licensee: "Maker B.V.",
-            email: "maker@example.org",
+            email: .init("maker@example.org"),
             plan: "contribution",
             term: .once,
             amount: 0,
-            currency: "eur",
+            currency: .eur,
             since: Self.at(1_800_000_000),
             payment: "gift_contribution_42",
             subscription: nil,

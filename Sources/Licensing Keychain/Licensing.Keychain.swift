@@ -1,6 +1,7 @@
 #if canImport(Security)
 
     import File_System
+    public import Package
     import Path
     public import Cardinal
     public import Keychain_Security
@@ -9,9 +10,9 @@
 
     extension Licensing {
         public struct Keychain: Sendable {
-            public let product: Swift.String
+            public let product: Package.Product.Name
 
-            public init(product: Swift.String) {
+            public init(product: Package.Product.Name) {
                 self.product = product
             }
         }

@@ -1,13 +1,14 @@
 import Cardinal
+public import ISO_4217
 
 extension Licensing.Receipt {
 
     public struct Share: Swift.Sendable, Swift.Equatable {
         public let receipt: Swift.String
-        public let currency: Swift.String
+        public let currency: ISO.`4217`.Code
         public let part: Licensing.Pool.Part
 
-        public init(receipt: Swift.String, currency: Swift.String, part: Licensing.Pool.Part) {
+        public init(receipt: Swift.String, currency: ISO.`4217`.Code, part: Licensing.Pool.Part) {
             self.receipt = receipt
             self.currency = currency
             self.part = part
@@ -17,7 +18,7 @@ extension Licensing.Receipt {
 
 extension Licensing.Receipt.Share {
     public static func outstanding(_ refunds: [Self], after shares: [Self]) -> [Self] {
-        var income = shares.reduce(into: [Swift.String: Cardinal]()) { sums, share in
+        var income = shares.reduce(into: [ISO.`4217`.Code: Cardinal]()) { sums, share in
             sums[share.currency] = (sums[share.currency] ?? .zero) + share.part.amount
         }
         return refunds.compactMap { refund in

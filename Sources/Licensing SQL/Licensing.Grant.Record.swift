@@ -1,4 +1,5 @@
 import Cardinal
+public import ISO_4217
 public import Licensing
 public import SQL
 import SQL_Macros
@@ -10,11 +11,11 @@ extension Licensing.Grant {
         public let payment: Swift.String
         public let number: Swift.String
         public let licensee: Swift.String
-        public let email: Swift.String
+        public let email: Licensing.Email
         public let plan: Swift.String
         public let term: Swift.String
         public let amount: Swift.Int
-        public let currency: Swift.String
+        @Column(as: Licensing.Currency.self) public let currency: ISO.`4217`.Code
         @Column(as: Licensing.Seconds.self) public let since: Time.Instant
         public let subscription: Swift.String?
         public let test: Swift.Bool
@@ -31,11 +32,11 @@ extension Licensing.Grant {
             payment: Swift.String,
             number: Swift.String,
             licensee: Swift.String,
-            email: Swift.String,
+            email: Licensing.Email,
             plan: Swift.String,
             term: Swift.String,
             amount: Swift.Int,
-            currency: Swift.String,
+            currency: ISO.`4217`.Code,
             since: Time.Instant,
             subscription: Swift.String?,
             test: Swift.Bool,

@@ -1,3 +1,4 @@
+public import ISO_4217
 public import Licensing
 public import SQL
 import SQL_Macros
@@ -9,13 +10,14 @@ extension Licensing.Payout {
         public let creator: Licensing.Creator
         @Column(as: Licensing.Seconds.self) public let starts: Time.Instant
         @Column(as: Licensing.Seconds.self) public let ends: Time.Instant
-        public let currency: Swift.String
+        @Column(as: Licensing.Currency.self) public let currency: ISO.`4217`.Code
         public let test: Swift.Bool
         public let amount: Swift.Int
         public let reference: Swift.String
         @Column(as: Licensing.Seconds.self) public let paid: Time.Instant
 
-        package init(creator: Licensing.Creator, starts: Time.Instant, ends: Time.Instant, currency: Swift.String, test: Swift.Bool, amount: Swift.Int, reference: Swift.String, paid: Time.Instant) {
+        package init(creator: Licensing.Creator, starts: Time.Instant, ends: Time.Instant, currency: ISO.`4217`.Code, test: Swift.Bool, amount: Swift.Int, reference: Swift.String, paid: Time.Instant)
+        {
             self.creator = creator
             self.starts = starts
             self.ends = ends
@@ -45,7 +47,7 @@ extension Licensing.Payout.Record {
     package static func of(_ payout: Licensing.Payout) -> SQL.Where<Self> {
         let (creator, starts, ends, currency, test) = (payout.creator, payout.period.from, payout.period.until, payout.currency, payout.test)
         return Self.where {
-            $0.creator.eq(creator) && $0.starts.eq(#bind(starts)) && $0.ends.eq(#bind(ends)) && $0.currency.eq(currency) && $0.test.eq(test)
+            $0.creator.eq(creator) && $0.starts.eq(#bind(starts)) && $0.ends.eq(#bind(ends)) && $0.currency.eq(#bind(currency)) && $0.test.eq(test)
         }
     }
 }

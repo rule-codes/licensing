@@ -2,11 +2,12 @@ import Byte
 public import IETF_RFC_8032
 public import IETF_RFC_8259
 public import ISO_8601
+public import Package
 public import Time
 
 extension Licensing {
     public struct License: Hashable, Sendable {
-        public var product: String
+        public var product: Package.Product.Name
         public var email: Licensing.Email
         public var edition: String
         public var purchase: String
@@ -14,7 +15,7 @@ extension Licensing {
         public var until: ISO.`8601`.CalendarDate
 
         public init(
-            product: String,
+            product: Package.Product.Name,
             email: Licensing.Email,
             edition: String,
             purchase: String,
@@ -33,7 +34,7 @@ extension Licensing {
 
 extension Licensing.License {
     public init(
-        product: String,
+        product: Package.Product.Name,
         email: Licensing.Email,
         edition: String = "standard",
         purchase: String,
@@ -54,7 +55,7 @@ extension Licensing.License {
         }
     }
 
-    public init(_ key: Licensing.Key, verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey, product: String) throws(Licensing.Failure) {
+    public init(_ key: Licensing.Key, verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey, product: Package.Product.Name) throws(Licensing.Failure) {
         guard verifier.isValidSignature(key.signature, for: key.payload) else { throw .forged }
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
@@ -70,7 +71,7 @@ extension Licensing.License {
     public init(
         _ key: Licensing.Key,
         verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey,
-        product: String,
+        product: Package.Product.Name,
         build: Licensing.Build
     ) throws(Licensing.Failure) {
         try self.init(key, verifiedWith: verifier, product: product)
@@ -100,6 +101,6 @@ extension Licensing.License {
             let issued = value["issued"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:)),
             let until = value["updatesUntil"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:))
         else { return nil }
-        self.init(product: product, email: Licensing.Email(email), edition: edition, purchase: purchase, issued: issued, until: until)
+        self.init(product: Package.Product.Name(product), email: Licensing.Email(email), edition: edition, purchase: purchase, issued: issued, until: until)
     }
 }

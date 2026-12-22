@@ -15,7 +15,7 @@ extension Licensing {
     }
 }
 
-extension Licensing.Email: CustomStringConvertible {
+extension Licensing.Email: LosslessStringConvertible {
     public var description: String { written }
 }
 

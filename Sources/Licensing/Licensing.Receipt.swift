@@ -1,4 +1,5 @@
 public import Cardinal
+public import ISO_4217
 public import Time
 
 extension Licensing {
@@ -9,7 +10,7 @@ extension Licensing {
         public let amount: Cardinal
         public let tax: Cardinal
         public let fee: Cardinal
-        public let currency: Swift.String
+        public let currency: ISO.`4217`.Code
         public let moment: Time.Instant
         public let test: Swift.Bool
         public let intent: Swift.String?
@@ -21,7 +22,7 @@ extension Licensing {
             amount: Cardinal,
             tax: Cardinal,
             fee: Cardinal = 0,
-            currency: Swift.String,
+            currency: ISO.`4217`.Code,
             moment: Time.Instant,
             test: Swift.Bool,
             intent: Swift.String? = nil

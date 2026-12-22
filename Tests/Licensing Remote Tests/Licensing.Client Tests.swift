@@ -32,7 +32,7 @@
                     taken.reports.withLock { $0.append("\(input.product):\(input.report.summary)") }
                 },
                 resend: { input throws(Licensing.Client.Failure) in
-                    guard input.request.email.contains("@") else { throw .refused(400) }
+                    guard input.request.email.written.contains("@") else { throw .refused(400) }
                     taken.reports.withLock { $0.append("resend:\(input.product):\(input.request.email)") }
                 }
             )
@@ -65,7 +65,7 @@
         @Test(.timeLimit(.minutes(1))) func `a resent licence goes out on POST /licenses/product/resend`() async throws {
             let seen = Seen()
             let taken = Taken()
-            try await Self.server(seen: seen, taken: taken).resend(product: "films", request: .init(email: "a@b.com"))
+            try await Self.server(seen: seen, taken: taken).resend(product: "films", request: .init(email: .init("a@b.com")))
             #expect(seen.all.map(\.target.reference) == ["/licenses/films/resend"])
             #expect(seen.all.map { text($0.content) } == [#"{"email":"a@b.com"}"#])
             #expect(taken.all == ["resend:films:a@b.com"])
@@ -77,7 +77,7 @@
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "refuse"))
             }
             await #expect(throws: Licensing.Client.Failure.refused(400)) {
-                try await client.resend(product: "films", request: .init(email: "nobody"))
+                try await client.resend(product: "films", request: .init(email: .init("nobody")))
             }
         }
 

@@ -1,4 +1,5 @@
 import Cardinal
+import ISO_4217
 import Licensing
 import Licensing_SQL
 import Licensing_Schema
@@ -15,11 +16,11 @@ import Time
         .init(
             number: payment,
             licensee: "Example B.V.",
-            email: "buyer@example.com",
+            email: .init("buyer@example.com"),
             plan: "small",
             term: .yearly,
             amount: 0,
-            currency: "eur",
+            currency: .eur,
             since: at(since),
             payment: payment,
             subscription: "sub_" + payment,
@@ -61,11 +62,11 @@ import Time
         let grants = try await Self.grants()
         _ = try await grants.record(grant: Self.grant("a", since: 100, dependencies: ["html"]))
         for (id, payment, subscription, moment) in [("r2", nil, "sub_a", 300), ("r1", "a", nil, 200), ("r3", nil, nil, 400)] as [(String, String?, String?, Int64)] {
-            let receipt = Licensing.Receipt(id: id, payment: payment, subscription: subscription, amount: 100, tax: 0, currency: "eur", moment: Self.at(moment), test: false)
+            let receipt = Licensing.Receipt(id: id, payment: payment, subscription: subscription, amount: 100, tax: 0, currency: .eur, moment: Self.at(moment), test: false)
             _ = try await grants.received(receipt: receipt)
         }
         for (id, receipt, moment) in [("f2", "r3", 600), ("f1", "r2", 500), ("f3", "unknown", 700)] as [(String, String, Int64)] {
-            let refund = Licensing.Refund(id: id, receipt: receipt, amount: 10, currency: "eur", moment: Self.at(moment), test: false)
+            let refund = Licensing.Refund(id: id, receipt: receipt, amount: 10, currency: .eur, moment: Self.at(moment), test: false)
             _ = try await grants.refunded(refund: refund)
         }
         let receipts = try await grants.receipts(from: Self.at(0), until: Self.at(1_000))
@@ -82,11 +83,11 @@ import Time
             payment: "a",
             number: "a",
             licensee: "Example B.V.",
-            email: "buyer@example.com",
+            email: .init("buyer@example.com"),
             plan: "small",
             term: "monthly",
             amount: 0,
-            currency: "eur",
+            currency: .eur,
             since: Self.at(100),
             subscription: nil,
             test: false,

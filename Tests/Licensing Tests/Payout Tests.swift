@@ -1,3 +1,4 @@
+import ISO_4217
 import ISO_8601
 import Licensing
 import Testing
@@ -22,15 +23,15 @@ import Time
     @Test func `a creator's shares make one payout per currency, and a currency with nothing pays nothing`() throws {
         let january = try Licensing.Payout.Period(ISO.`8601`.CalendarDate.Month(year: 2027, month: 1))
         let shares: [Licensing.Receipt.Share] = [
-            .init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: Self.ada, amount: 100)),
-            .init(receipt: "in_2", currency: "usd", part: .init(package: "html", creator: Self.ada, amount: 70)),
-            .init(receipt: "in_3", currency: "eur", part: .init(package: "json", creator: Self.ada, amount: 25)),
-            .init(receipt: "in_3", currency: "eur", part: .init(package: "json", creator: Self.grace, amount: 25)),
-            .init(receipt: "in_4", currency: "gbp", part: .init(package: "json", creator: Self.ada, amount: 0)),
+            .init(receipt: "in_1", currency: .eur, part: .init(package: "html", creator: Self.ada, amount: 100)),
+            .init(receipt: "in_2", currency: .usd, part: .init(package: "html", creator: Self.ada, amount: 70)),
+            .init(receipt: "in_3", currency: .eur, part: .init(package: "json", creator: Self.ada, amount: 25)),
+            .init(receipt: "in_3", currency: .eur, part: .init(package: "json", creator: Self.grace, amount: 25)),
+            .init(receipt: "in_4", currency: .gbp, part: .init(package: "json", creator: Self.ada, amount: 0)),
         ]
         let payouts = Licensing.Payout.payouts(for: Self.ada, in: january, of: shares, mode: .test)
 
-        #expect(payouts.map(\.currency) == ["eur", "usd"])
+        #expect(payouts.map(\.currency) == [.eur, .usd])
         #expect(payouts.map(\.amount) == [125, 70])
         #expect(payouts[0].shares.map(\.receipt) == ["in_1", "in_3"])
         #expect(payouts[0].key == "payout-ada-1798761600-1801440000-eur-test")

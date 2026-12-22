@@ -1,16 +1,17 @@
 public import Cardinal
+public import ISO_4217
 import Time
 
 extension Licensing {
     public struct Payout: Swift.Sendable, Swift.Equatable {
         public let creator: Licensing.Creator
         public let period: Period
-        public let currency: Swift.String
+        public let currency: ISO.`4217`.Code
         public let amount: Cardinal
         public let shares: [Licensing.Receipt.Share]
         public let test: Swift.Bool
 
-        public init(creator: Licensing.Creator, period: Period, currency: Swift.String, amount: Cardinal, shares: [Licensing.Receipt.Share], test: Swift.Bool) {
+        public init(creator: Licensing.Creator, period: Period, currency: ISO.`4217`.Code, amount: Cardinal, shares: [Licensing.Receipt.Share], test: Swift.Bool) {
             self.creator = creator
             self.period = period
             self.currency = currency
@@ -35,7 +36,7 @@ extension Licensing.Payout {
             grouping: refunds.filter { $0.part.creator == creator },
             by: \.currency
         )
-        return grouped.sorted { $0.key < $1.key }.compactMap { currency, held in
+        return grouped.sorted { $0.key.value < $1.key.value }.compactMap { currency, held in
             let gross = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
             let returned = (refunded[currency] ?? []).reduce(Cardinal.zero) { $0 + $1.part.amount }
             let amount = gross.subtract.saturating(returned)
@@ -45,7 +46,7 @@ extension Licensing.Payout {
     }
 
     public var key: Swift.String {
-        "payout-\(creator)-\(period.from.seconds)-\(period.until.seconds)-\(currency)\(test ? "-test" : "")"
+        "payout-\(creator)-\(period.from.seconds)-\(period.until.seconds)-\(currency.value.lowercased())\(test ? "-test" : "")"
     }
 }
 

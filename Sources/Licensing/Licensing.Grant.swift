@@ -1,4 +1,5 @@
 public import Cardinal
+public import ISO_4217
 import JSON
 public import Time
 
@@ -6,11 +7,11 @@ extension Licensing {
     public struct Grant: Swift.Sendable, Swift.Equatable {
         public let number: Swift.String
         public let licensee: Swift.String
-        public let email: Swift.String
+        public let email: Licensing.Email
         public let plan: Swift.String
         public let term: Term
         public let amount: Cardinal
-        public let currency: Swift.String
+        public let currency: ISO.`4217`.Code
         public let since: Time.Instant
         public let payment: Swift.String
         public let subscription: Swift.String?
@@ -27,11 +28,11 @@ extension Licensing {
         public init(
             number: Swift.String,
             licensee: Swift.String,
-            email: Swift.String,
+            email: Licensing.Email,
             plan: Swift.String,
             term: Term,
             amount: Cardinal,
-            currency: Swift.String,
+            currency: ISO.`4217`.Code,
             since: Time.Instant,
             payment: Swift.String,
             subscription: Swift.String?,

@@ -30,6 +30,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-8032", branch: "main"),
         .package(url: "https://github.com/rule-codes/keychain", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6531", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-4217", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8601", branch: "main"),
         .package(url: "https://github.com/rule-codes/email", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
@@ -67,6 +68,7 @@ let package = Package(
                 .trait(name: "Interface", condition: .when(traits: ["Remote"])),
             ]
         ),
+        .package(url: "https://github.com/rule-codes/package", branch: "main"),
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
         .package(url: "https://github.com/rule-codes/ecma-424", branch: "main"),
         .package(url: "https://github.com/rule-codes/ecma-427", branch: "main"),
@@ -90,6 +92,9 @@ let package = Package(
                 .product(name: "IETF RFC 6531", package: "ietf-rfc-6531"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Time", package: "time"),
+                .product(name: "ISO 4217", package: "iso-4217"),
+                .product(name: "Package", package: "package"),
+                .product(name: "Coder", package: "coder"),
             ]
         ),
         .target(
@@ -101,6 +106,7 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Package", package: "package"),
             ]
         ),
         // The install date of the running app, from Foundation, for the trial fallback of Licensing Keychain.
@@ -122,6 +128,8 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
+                .product(name: "ISO 4217", package: "iso-4217"),
+                .product(name: "ISO 9075", package: "iso-9075"),
             ]
         ),
         .target(
@@ -177,6 +185,7 @@ let package = Package(
                 .product(name: "HTTP Router JSON", package: "http-router"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Package", package: "package"),
             ]
         ),
         // Licensing.Client answered through http-client, so an app on macOS sends over its Foundation transport.
@@ -222,6 +231,7 @@ let package = Package(
                 .target(name: "Licensing"),
                 .target(name: "Licensing SQL"),
                 .target(name: "Licensing Schema"),
+                .product(name: "ISO 4217", package: "iso-4217"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
@@ -239,6 +249,7 @@ let package = Package(
                 .target(name: "Licensing Schema"),
                 .target(name: "Licensing Store"),
                 .target(name: "Licensing Sale"),
+                .product(name: "ISO 4217", package: "iso-4217"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "SQLite", package: "sqlite"),
@@ -249,6 +260,7 @@ let package = Package(
             name: "Licensing Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "ISO 4217", package: "iso-4217"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),

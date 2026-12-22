@@ -2,10 +2,11 @@ import Byte
 public import IETF_RFC_3986
 import IETF_RFC_4648
 public import IETF_RFC_8032
+public import Package
 
 extension Licensing {
     public struct Configuration: Sendable {
-        public var product: String
+        public var product: Package.Product.Name
         public private(set) var compiled: Build
         public private(set) var keys: [IETF.RFC.`8032`.Ed25519.PublicKey]
         public var build: Licensing.Build
@@ -16,7 +17,7 @@ extension Licensing {
         public var upgrade: IETF.RFC.`3986`.URI?
 
         public init(
-            product: String,
+            product: Package.Product.Name,
             live: IETF.RFC.`8032`.Ed25519.PublicKey,
             sandbox: IETF.RFC.`8032`.Ed25519.PublicKey,
             _ compiled: Build,
@@ -41,7 +42,7 @@ extension Licensing {
         }
 
         public init(
-            product: String,
+            product: Package.Product.Name,
             live: String,
             sandbox: String,
             _ compiled: Build,

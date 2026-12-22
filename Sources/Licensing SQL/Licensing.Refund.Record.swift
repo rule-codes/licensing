@@ -1,4 +1,5 @@
 import Cardinal
+public import ISO_4217
 public import Licensing
 public import SQL
 import SQL_Macros
@@ -11,11 +12,11 @@ extension Licensing.Refund {
         public let receipt: Swift.String
         public let amount: Swift.Int
         public let tax: Swift.Int
-        public let currency: Swift.String
+        @Column(as: Licensing.Currency.self) public let currency: ISO.`4217`.Code
         @Column(as: Licensing.Seconds.self) public let moment: Time.Instant
         public let test: Swift.Bool
 
-        package init(id: Swift.String, receipt: Swift.String, amount: Swift.Int, tax: Swift.Int, currency: Swift.String, moment: Time.Instant, test: Swift.Bool) {
+        package init(id: Swift.String, receipt: Swift.String, amount: Swift.Int, tax: Swift.Int, currency: ISO.`4217`.Code, moment: Time.Instant, test: Swift.Bool) {
             self.id = id
             self.receipt = receipt
             self.amount = amount

@@ -1,15 +1,16 @@
 public import Cardinal
+public import ISO_4217
 
 extension Licensing.Checkout.Event {
     public struct Paid: Swift.Sendable, Swift.Equatable {
         public let payment: Swift.String
         public let licensee: Swift.String
-        public let email: Swift.String
+        public let email: Licensing.Email
         public let plan: Swift.String
         public let term: Licensing.Grant.Term
         public let amount: Cardinal
         public let tax: Cardinal
-        public let currency: Swift.String
+        public let currency: ISO.`4217`.Code
         public let subscription: Swift.String?
         public let test: Swift.Bool
         public let holder: Swift.String?
@@ -19,12 +20,12 @@ extension Licensing.Checkout.Event {
         public init(
             payment: Swift.String,
             licensee: Swift.String,
-            email: Swift.String,
+            email: Licensing.Email,
             plan: Swift.String,
             term: Licensing.Grant.Term,
             amount: Cardinal,
             tax: Cardinal = 0,
-            currency: Swift.String,
+            currency: ISO.`4217`.Code,
             subscription: Swift.String?,
             test: Swift.Bool,
             holder: Swift.String? = nil,

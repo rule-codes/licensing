@@ -6,6 +6,7 @@
     import HTTP_Router_JSON
     public import IETF_RFC_9110
     public import Licensing
+    import Package
 
     extension Licensing.Client.Failure: HTTP.Failure {
 
@@ -50,7 +51,7 @@
         public static var route: HTTP.Route<Input> {
             .post
             HTTP.Segment("diagnostics")
-            HTTP.Segment.Value<Swift.String>()
+            Package.Product.Name.segment
             HTTP.Body.json(Licensing.Diagnostics.self)
         }
     }
@@ -59,7 +60,7 @@
         public static var route: HTTP.Route<Input> {
             .post
             HTTP.Segment("licenses")
-            HTTP.Segment.Value<Swift.String>()
+            Package.Product.Name.segment
             HTTP.Segment("resend")
             HTTP.Body.json(Licensing.Resend.self)
         }

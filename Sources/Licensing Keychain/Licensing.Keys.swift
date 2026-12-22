@@ -2,14 +2,15 @@
 
     import Keychain_Security
     public import Licensing
+    public import Package
 
     extension Licensing.Keys {
         public static func keychain(
-            product: Swift.String,
+            product: Package.Product.Name,
             _ compiled: Licensing.Configuration.Build,
             activated: @escaping @Sendable () async -> Void = {}
         ) -> Self {
-            let keychain = Licensing.Keychain(product: Swift.String(Licensing.Scheme(product, compiled)))
+            let keychain = Licensing.Keychain(product: Package.Product.Name(Licensing.Scheme(product, compiled)))
             return Self(
                 { _ throws(Licensing.Keys.Unavailable) in
                     do throws(Keychain_Security::Keychain.Error) {

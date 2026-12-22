@@ -3,6 +3,7 @@ import Byte
 import IETF_RFC_4648
 public import IETF_RFC_8032
 import IETF_RFC_8259
+public import Package
 
 extension Licensing {
     public struct Key: Hashable, Sendable {
@@ -35,13 +36,13 @@ extension Licensing.Key {
         self.init(payload: payload, signature: signature)
     }
 
-    public func license(verifiedWith key: IETF.RFC.`8032`.Ed25519.PublicKey, product: String) throws(Licensing.Failure) -> Licensing.License {
+    public func license(verifiedWith key: IETF.RFC.`8032`.Ed25519.PublicKey, product: Package.Product.Name) throws(Licensing.Failure) -> Licensing.License {
         try Licensing.License(self, verifiedWith: key, product: product)
     }
 
     public func license(
         verifiedWith key: IETF.RFC.`8032`.Ed25519.PublicKey,
-        product: String,
+        product: Package.Product.Name,
         build: Licensing.Build
     ) throws(Licensing.Failure) -> Licensing.License {
         try Licensing.License(self, verifiedWith: key, product: product, build: build)
