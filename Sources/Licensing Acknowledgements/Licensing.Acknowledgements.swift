@@ -1,3 +1,7 @@
+public import ECMA_424
+import ECMA_427
+import IETF_RFC_8259
+
 extension Licensing {
     public struct Acknowledgements: Sendable, Equatable {
         public let name: Swift.String
@@ -77,5 +81,33 @@ extension Licensing.Acknowledgements {
             \(escaped)</pre>
 
             """
+    }
+}
+
+extension Licensing.Acknowledgements {
+    public func bom() throws(ECMA.`424`.Error) -> ECMA.`424`.BOM {
+        var components: [ECMA.`424`.Component] = []
+        components.reserveCapacity(entries.count)
+        for entry in entries {
+            components.append(
+                try ECMA.`424`.Component(
+                    kind: .library,
+                    reference: ECMA.`424`.Reference(entry.identity.underlying),
+                    name: entry.identity.underlying,
+                    version: entry.purl?.version,
+                    licenses: entry.license.identifier.map { [.license(ECMA.`424`.License($0))] } ?? [],
+                    purl: entry.purl
+                )
+            )
+        }
+        return try ECMA.`424`.BOM(
+            metadata: ECMA.`424`.Metadata(component: try ECMA.`424`.Component(kind: .application, name: name)),
+            components: components
+        )
+    }
+
+    public func sbom() throws(ECMA.`424`.Error) -> Swift.String {
+        let bytes = IETF.RFC.`8259`.Encode.encode(try bom().json, options: .init(prettyPrint: true))
+        return Swift.String(decoding: bytes, as: UTF8.self) + "\n"
     }
 }

@@ -1,5 +1,8 @@
+import ECMA_424
+import ECMA_427
 import Licensing_Acknowledgements
 import Testing
+import Version
 
 @Suite
 struct `Licensing.Acknowledgements Tests` {
@@ -73,23 +76,31 @@ struct `Licensing.Acknowledgements Tests` {
     }
 
     @Test
-    func `the bill of materials lists each shipped package as a CycloneDX component`() {
+    func `the bill of materials lists each shipped package as a CycloneDX component, with its version and licence`() throws {
         let notices = Licensing.Acknowledgements(
             name: "Ex\"ample",
             entries: [
-                .init(identity: Self.id("swift-log"), license: .apache2, licenses: ["Apache License\nVersion 2.0"]),
-                .init(identity: Self.id("sparkle"), license: .mit, licenses: []),
+                .init(
+                    identity: Self.id("swift-log"),
+                    purl: ECMA.`427`.PURL(checkout: "https://github.com/apple/swift-log.git", version: Version.Opaque("1.6.0")),
+                    license: .apache2,
+                    licenses: ["Apache License\nVersion 2.0"]
+                ),
+                .init(identity: Self.id("sparkle"), license: .bsd, licenses: []),
                 .init(identity: Self.id("mystery"), license: .missing, licenses: []),
             ]
         )
         #expect(
-            notices.sbom == """
+            try notices.sbom() == """
                 {
                   "bomFormat": "CycloneDX",
-                  "specVersion": "1.6",
+                  "specVersion": "1.7",
                   "version": 1,
                   "metadata": {
-                    "component": {"type": "application", "name": "Ex\\"ample"}
+                    "component": {
+                      "type": "application",
+                      "name": "Ex\\"ample"
+                    }
                   },
                   "components": [
                     {
@@ -101,18 +112,40 @@ struct `Licensing.Acknowledgements Tests` {
                       "type": "library",
                       "bom-ref": "sparkle",
                       "name": "sparkle",
-                      "licenses": [{"license": {"id": "MIT"}}]
+                      "licenses": [
+                        {
+                          "license": {
+                            "name": "BSD License"
+                          }
+                        }
+                      ]
                     },
                     {
                       "type": "library",
                       "bom-ref": "swift-log",
                       "name": "swift-log",
-                      "licenses": [{"license": {"id": "Apache-2.0"}}]
+                      "version": "1.6.0",
+                      "licenses": [
+                        {
+                          "license": {
+                            "id": "Apache-2.0"
+                          }
+                        }
+                      ],
+                      "purl": "pkg:swift/github.com/apple/swift-log@1.6.0"
                     }
                   ]
                 }
 
                 """
         )
+        #expect(try ECMA.`424`.BOM(json: notices.bom().json) == notices.bom())
+    }
+
+    @Test
+    func `only a checkout from an https address has a package URL`() {
+        #expect(ECMA.`427`.PURL(checkout: "https://github.com/rule-codes/path", version: nil)?.description == "pkg:swift/github.com/rule-codes/path")
+        #expect(ECMA.`427`.PURL(checkout: "../path", version: nil) == nil)
+        #expect(ECMA.`427`.PURL(checkout: "https://example.com", version: nil) == nil)
     }
 }

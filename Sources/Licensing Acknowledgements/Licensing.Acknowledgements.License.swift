@@ -1,3 +1,5 @@
+import ECMA_424
+
 extension Licensing.Acknowledgements {
     public enum License: Sendable, Equatable {
         case apache2
@@ -41,11 +43,12 @@ extension Licensing.Acknowledgements.License {
 }
 
 extension Licensing.Acknowledgements.License {
-    public var spdx: Swift.String? {
+    var identifier: ECMA.`424`.License.Identifier? {
         switch self {
-        case .apache2: "Apache-2.0"
-        case .mit: "MIT"
-        case .bsd, .unrecognized, .missing, .pending: nil
+        case .apache2: .spdx("Apache-2.0")
+        case .mit: .spdx("MIT")
+        case .bsd, .unrecognized: .name(name)
+        case .missing, .pending: nil
         }
     }
 }

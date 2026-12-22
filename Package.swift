@@ -68,6 +68,9 @@ let package = Package(
             ]
         ),
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ecma-424", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ecma-427", branch: "main"),
+        .package(url: "https://github.com/rule-codes/version", branch: "main"),
     ],
     targets: [
         .target(
@@ -155,7 +158,11 @@ let package = Package(
             name: "Licensing Acknowledgements",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "ECMA 424", package: "ecma-424"),
+                .product(name: "ECMA 427", package: "ecma-427"),
+                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Package Manager Model", package: "package-manager"),
+                .product(name: "Version", package: "version"),
             ]
         ),
         // Each call of Licensing.Client as a route over HTTP, and the reply that comes back.
@@ -202,7 +209,10 @@ let package = Package(
         .testTarget(
             name: "Licensing Acknowledgements Tests",
             dependencies: [
-                .target(name: "Licensing Acknowledgements")
+                .target(name: "Licensing Acknowledgements"),
+                .product(name: "ECMA 424", package: "ecma-424"),
+                .product(name: "ECMA 427", package: "ecma-427"),
+                .product(name: "Version", package: "version"),
             ]
         ),
         .testTarget(
