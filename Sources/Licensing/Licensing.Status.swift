@@ -9,7 +9,6 @@ extension Licensing {
 }
 
 extension Licensing.Status {
-    /// A trial of calendar days: it ends `configuration.trial` after `trialStart`.
     public init(
         _ configuration: Licensing.Configuration,
         key: String?,
@@ -22,8 +21,6 @@ extension Licensing.Status {
         self = Self.status(configuration, key: key, elapsed: elapsed, revocations: revocations)
     }
 
-    /// A trial of days of use: `used` counts the days on which the app was used, today included once it is one.
-    /// The trial lasts as many days of use as `configuration.trial` has days.
     public init(
         _ configuration: Licensing.Configuration,
         key: String?,
