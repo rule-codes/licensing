@@ -4,3 +4,5 @@ extension Licensing.Checkout.Settled {
         case invoice(Swift.String)
     }
 }
+
+extension Licensing.Checkout.Settled.Reference: Swift.Hashable {}
