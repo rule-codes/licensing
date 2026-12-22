@@ -13,7 +13,7 @@
     import Synchronization
     import Testing
 
-    @Suite struct `Licensing.Client over HTTP` {
+    @Suite struct `Licensing.Client Tests` {
 
         final class Seen: Sendable {
             let requests = Mutex<[HTTP.Router.Request]>([])
