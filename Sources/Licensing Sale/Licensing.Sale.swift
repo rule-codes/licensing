@@ -1,4 +1,5 @@
 import Cardinal
+import ISO_8601
 public import Licensing
 public import Time
 
@@ -146,15 +147,30 @@ extension Licensing.Sale {
         mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
+        try await income(for: creator, from: from, until: until, by: pool, mode: mode, in: sale).map(\.share)
+    }
+
+    static func income(
+        for creator: Licensing.Creator,
+        from: Time.Instant,
+        until: Time.Instant,
+        by pool: Licensing.Pool,
+        mode: Licensing.Mode,
+        in sale: Self
+    ) async throws(Licensing.Unavailable) -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] {
         let reach = Swift.Int64(Swift.max(pool.span - 1, 0) * 365 * 86_400)
         return try await sale.grants.receipts(from: Time.Instant(secondsSinceUnixEpoch: from.seconds - reach), until: until)
             .filter { $0.receipt.test == (mode == .test) }
-            .flatMap { counted in
-                counted.receipt.entries(in: pool)
+            .flatMap { counted -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] in
+                guard let divided = counted.divided else { return [] }
+                return counted.receipt.entries(in: pool)
+                    .map { (moment: Swift.max($0.moment, divided), net: $0.net) }
                     .filter { $0.moment >= from && $0.moment < until }
-                    .flatMap { entry in Licensing.Pool.parts(of: entry.net, over: counted.dependencies, in: pool) }
-                    .filter { $0.creator == creator }
-                    .map { Licensing.Receipt.Share(receipt: counted.receipt.id, currency: counted.receipt.currency, part: $0) }
+                    .flatMap { entry in
+                        Licensing.Pool.parts(of: entry.net, over: counted.dependencies, in: pool)
+                            .filter { $0.creator == creator }
+                            .map { (moment: entry.moment, share: Licensing.Receipt.Share(receipt: counted.receipt.id, currency: counted.receipt.currency, part: $0)) }
+                    }
             }
     }
 
@@ -188,13 +204,37 @@ extension Licensing.Sale {
         mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
-        try await sale.grants.refunds(from: from, until: until)
+        let taken = try await sale.grants.refunds(from: Time.Instant(secondsSinceUnixEpoch: 0), until: until)
             .filter { $0.refund.test == (mode == .test) }
-            .flatMap { counted in
-                Licensing.Pool.parts(of: counted.refund.net, over: counted.dependencies, in: pool)
+            .flatMap { counted -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] in
+                guard let divided = counted.divided else { return [] }
+                let moment = Swift.max(counted.refund.moment, divided)
+                guard moment < until else { return [] }
+                return Licensing.Pool.parts(of: counted.refund.net, over: counted.dependencies, in: pool)
                     .filter { $0.creator == creator }
-                    .map { Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: $0) }
+                    .map { (moment: moment, share: Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: $0)) }
             }
+        let current = taken.filter { $0.moment >= from }.map(\.share)
+        let earlier = taken.filter { $0.moment < from }
+        guard let first = earlier.lazy.map(\.moment).min() else { return current }
+        let start = try month(of: first)
+        let received = try await income(for: creator, from: start, until: from, by: pool, mode: mode, in: sale)
+        var refunded: [Time.Instant: [Licensing.Receipt.Share]] = [:]
+        for entry in earlier { refunded[try month(of: entry.moment), default: []].append(entry.share) }
+        var earned: [Time.Instant: [Licensing.Receipt.Share]] = [:]
+        for entry in received { earned[try month(of: entry.moment), default: []].append(entry.share) }
+        let carried = Swift.Set(refunded.keys).union(earned.keys).sorted().reduce(into: [Licensing.Receipt.Share]()) { carried, month in
+            carried = Licensing.Receipt.Share.outstanding(carried + (refunded[month] ?? []), after: earned[month] ?? [])
+        }
+        return carried + current
+    }
+
+    static func month(of moment: Time.Instant) throws(Licensing.Unavailable) -> Time.Instant {
+        do throws(ISO.`8601`.CalendarDate.Error) {
+            return try Licensing.Payout.Period.month(of: moment).from
+        } catch {
+            throw Licensing.Unavailable()
+        }
     }
 
     public static func pay(

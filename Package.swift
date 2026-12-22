@@ -150,6 +150,7 @@ let package = Package(
             name: "Licensing Sale",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "ISO 8601", package: "iso-8601"),
                 .product(name: "Time", package: "time"),
             ]
         ),

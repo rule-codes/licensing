@@ -17,6 +17,8 @@ extension Licensing.Receipt {
         @Column(as: Licensing.Seconds.self) public let moment: Time.Instant
         public let test: Swift.Bool
         public let intent: Swift.String?
+        public let dependencies: Swift.String?
+        @Column(as: Licensing.Seconds?.self) public let divided: Time.Instant?
 
         package init(
             id: Swift.String,
@@ -28,7 +30,9 @@ extension Licensing.Receipt {
             currency: Swift.String,
             moment: Time.Instant,
             test: Swift.Bool,
-            intent: Swift.String?
+            intent: Swift.String?,
+            dependencies: Swift.String?,
+            divided: Time.Instant?
         ) {
             self.id = id
             self.payment = payment
@@ -40,12 +44,14 @@ extension Licensing.Receipt {
             self.moment = moment
             self.test = test
             self.intent = intent
+            self.dependencies = dependencies
+            self.divided = divided
         }
     }
 }
 
 extension Licensing.Receipt.Record {
-    package init(_ receipt: Licensing.Receipt) {
+    package init(_ receipt: Licensing.Receipt, dependencies: [Swift.String] = []) {
         self.init(
             id: receipt.id,
             payment: receipt.payment,
@@ -56,7 +62,9 @@ extension Licensing.Receipt.Record {
             currency: receipt.currency,
             moment: receipt.moment,
             test: receipt.test,
-            intent: receipt.intent
+            intent: receipt.intent,
+            dependencies: dependencies.isEmpty ? nil : dependencies.joined(separator: "\n"),
+            divided: dependencies.isEmpty ? nil : receipt.moment
         )
     }
 
@@ -66,6 +74,32 @@ extension Licensing.Receipt.Record {
 
     package static func of(_ id: Swift.String) -> SQL.Where<Self> {
         Self.where { $0.id.eq(id) }
+    }
+
+    package static func counting(from: Time.Instant, until: Time.Instant) -> SQL.Where<Self> {
+        Self.where { $0.moment.lt(#bind(until)) && ($0.moment.gte(#bind(from)) || $0.divided.gte(#bind(from))) }
+    }
+
+    package static func dividing(payment: Swift.String, over dependencies: [Swift.String], at moment: Time.Instant) -> some SQL.Statement<()> {
+        Self.where { $0.dependencies.is(nil) && $0.payment.eq(payment) }.dividing(over: dependencies, at: moment)
+    }
+
+    package static func dividing(subscription: Swift.String, over dependencies: [Swift.String], at moment: Time.Instant) -> some SQL.Statement<()> {
+        Self.where { $0.dependencies.is(nil) && $0.subscription.eq(subscription) }.dividing(over: dependencies, at: moment)
+    }
+
+    package var list: [Swift.String] {
+        (dependencies ?? "").split(separator: "\n").map(Swift.String.init)
+    }
+}
+
+extension SQL.Where where From == Licensing.Receipt.Record {
+    fileprivate func dividing(over dependencies: [Swift.String], at moment: Time.Instant) -> some SQL.Statement<()> {
+        let lines = dependencies.joined(separator: "\n")
+        return update {
+            $0.dependencies = #bind(Swift.String?.some(lines))
+            $0.divided = #bind(Time.Instant?.some(moment))
+        }
     }
 }
 

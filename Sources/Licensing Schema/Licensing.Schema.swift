@@ -161,6 +161,24 @@ extension Licensing.Schema {
             _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "intent" TEXT"#, as: Void.self).query)
             _ = try connection.execute(#sql(#"CREATE INDEX "receiptsByIntent" ON "receipts" ("intent")"#, as: Void.self).query)
         }
+        migrator.register("Receipt dependencies") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "dependencies" TEXT"#, as: Void.self).query)
+            _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "divided" BIGINT"#, as: Void.self).query)
+            _ = try connection.execute(
+                #sql(
+                    """
+                    UPDATE "receipts" SET "dependencies" = (
+                        SELECT "grants"."dependencies" FROM "grants"
+                        WHERE ("grants"."payment" = "receipts"."payment" OR "grants"."subscription" = "receipts"."subscription")
+                            AND "grants"."dependencies" <> ''
+                        ORDER BY "grants"."payment" LIMIT 1
+                    )
+                    """,
+                    as: Void.self
+                ).query
+            )
+            _ = try connection.execute(#sql(#"UPDATE "receipts" SET "divided" = "moment" WHERE "dependencies" IS NOT NULL"#, as: Void.self).query)
+        }
         return migrator
     }
 

@@ -70,7 +70,9 @@ extension Licensing.Schema {
                 currency: "eur",
                 moment: Self.instant(1_700_000_006),
                 test: true,
-                intent: nil
+                intent: nil,
+                dependencies: "html",
+                divided: Self.instant(1_700_000_007)
             )
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try Licensing.Receipt.Record.insertion(record).execute(connection)
@@ -80,6 +82,7 @@ extension Licensing.Schema {
             }
             #expect(read == record)
             #expect(try await Self.stored("moment", of: "receipts", in: database) == [.int(1_700_000_006)])
+            #expect(try await Self.stored("divided", of: "receipts", in: database) == [.int(1_700_000_007)])
         }
     }
 }

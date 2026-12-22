@@ -54,6 +54,7 @@ import Time
         "returned": .refunded(intent: "pi_in_1", total: 302_500, test: true),
         "emptied": .refunded(intent: "pi_in_1", total: 605_000, test: true),
         "elsewhere": .refunded(intent: "pi_unknown", total: 1, test: true),
+        "later": .received(id: "in_3", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
         "ended": .ended(subscription: "sub_1"),
         "other": .other,
     ]
@@ -310,7 +311,7 @@ import Time
             Issue.record("no licence")
             return
         }
-        try await sale.grants.depends(payment: grant.payment, dependencies: ["html", "json"])
+        try await sale.grants.depends(payment: grant.payment, dependencies: ["html", "json"], moment: Self.at(1_800_000_000))
         #expect(try await sale.grants.grant(payment: grant.payment)?.dependencies == ["html", "json"])
     }
 
@@ -320,7 +321,7 @@ import Time
             Issue.record("no licence")
             return
         }
-        try await sale.grants.depends(payment: yearly.payment, dependencies: ["html", "json"])
+        try await sale.grants.depends(payment: yearly.payment, dependencies: ["html", "json"], moment: Self.at(1_800_000_000))
         #expect(try await sale.receive(Self.delivery("invoice")) == .received(true))
         #expect(try await sale.receive(Self.delivery("invoice")) == .received(false))
         _ = try await sale.receive(Self.delivery("once", at: 1_800_000_100))
@@ -335,7 +336,7 @@ import Time
         #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: Self.ada, amount: 187_500))])
         #expect(try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: pool, in: sale).isEmpty)
 
-        try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"])
+        try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"], moment: Self.at(1_800_000_100))
         let spread = Licensing.Pool(percent: 50, packages: pool.packages, years: 5)
         let year: Int64 = 365 * 86_400
         let first = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(1_800_000_100), until: Self.at(1_800_000_100 + year), by: spread, mode: .test, in: sale)
@@ -368,7 +369,7 @@ import Time
     @Test(.timeLimit(.minutes(1))) func `a second payout run pays nothing that was already paid`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
-        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("invoice"))
         let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
         let ledger = Ledger()
@@ -387,7 +388,7 @@ import Time
     @Test(.timeLimit(.minutes(1))) func `a refund is taken off the next statement and payout of the creator it touched`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
-        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("invoice"))
         let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: "eur", moment: Self.at(1_800_000_500), test: true)
         #expect(try await Licensing.Sale.refund(refund, in: sale))
@@ -404,7 +405,7 @@ import Time
     @Test(.timeLimit(.minutes(1))) func `a processor fee is taken off a receipt before its share is counted`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
-        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("feed"))
         let counted = try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000))
         #expect(counted.map(\.receipt.net) == [490_000])
@@ -415,7 +416,7 @@ import Time
     @Test func `a refund event is recorded once, by what it returns beyond what was already returned`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
-        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
         _ = try await sale.receive(Self.delivery("invoice"))
         let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
         func owed() async throws -> [Cardinal] {
@@ -431,5 +432,84 @@ import Time
         #expect(try await sale.receive(Self.delivery("returned", at: 1_800_000_800)) == .refunded(false))
         #expect(try await owed().isEmpty)
         #expect(try await sale.receive(Self.delivery("elsewhere")) == .refunded(false))
+    }
+
+    static let january = Licensing.Payout.Period(from: at(1_798_761_600), until: at(1_801_440_000))
+    static let february = Licensing.Payout.Period(from: at(1_801_440_000), until: at(1_803_859_200))
+    static let march = Licensing.Payout.Period(from: at(1_803_859_200), until: at(1_806_537_600))
+    static let april = Licensing.Payout.Period(from: at(1_806_537_600), until: at(1_809_129_600))
+    static let may = Licensing.Payout.Period(from: at(1_809_129_600), until: at(1_811_808_000))
+
+    static func owed(_ period: Licensing.Payout.Period, in sale: Licensing.Sale) async throws -> [Cardinal] {
+        try await Licensing.Sale.payouts(for: ada, in: period, by: pool, mode: .test, in: sale).map(\.amount)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a new list at a renewal divides no earlier payment again`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["json"], moment: Self.at(1_800_000_100))
+        _ = try await sale.receive(Self.delivery("feed", at: 1_800_000_200))
+        let counted = try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000))
+        #expect(counted.map(\.receipt.id) == ["in_1", "in_2"])
+        #expect(counted.map(\.dependencies) == [["html"], ["json"]])
+        #expect(try await Self.owed(Self.january, in: sale) == [250_000])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a payment without a list is divided when the list arrives and paid at the next run`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        #expect(try await Self.owed(Self.january, in: sale).isEmpty)
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_802_000_000))
+        #expect(try await Self.owed(Self.january, in: sale).isEmpty)
+        let ledger = Ledger()
+        let paid = try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: Self.february, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        #expect(paid.map(\.payout.amount) == [250_000])
+        #expect(try await Self.owed(Self.march, in: sale).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `what a refund takes back beyond a period's income is carried to the next statement and payout`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 605_000, currency: "eur", moment: Self.at(1_802_000_000), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        _ = try await sale.receive(Self.delivery("feed", at: 1_804_000_000))
+        _ = try await sale.receive(Self.delivery("later", at: 1_807_000_000))
+        func taken(_ period: Licensing.Payout.Period) async throws -> [Cardinal] {
+            try await Licensing.Sale.refunds(for: Self.ada, from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).map(\.part.amount)
+        }
+        #expect(try await Self.owed(Self.january, in: sale) == [250_000])
+        #expect(try await taken(Self.february) == [302_500])
+        #expect(try await Self.owed(Self.february, in: sale).isEmpty)
+        #expect(try await taken(Self.march) == [302_500])
+        #expect(try await Self.owed(Self.march, in: sale).isEmpty)
+        #expect(try await taken(Self.april) == [57_500])
+        #expect(try await Self.owed(Self.april, in: sale) == [192_500])
+        #expect(try await taken(Self.may).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a free grant puts nothing in the pool`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        let gift = Licensing.Grant(
+            number: Licensing.Grant.number("RC", for: "gift_contribution_42"),
+            licensee: "Maker B.V.",
+            email: "maker@example.org",
+            plan: "contribution",
+            term: .once,
+            amount: 0,
+            currency: "eur",
+            since: Self.at(1_800_000_000),
+            payment: "gift_contribution_42",
+            subscription: nil,
+            test: true
+        )
+        _ = try await sale.give(gift, at: Self.at(1_800_000_000))
+        try await sale.grants.depends(payment: gift.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        #expect(try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000)).isEmpty)
+        #expect(try await Self.owed(Self.january, in: sale).isEmpty)
     }
 }

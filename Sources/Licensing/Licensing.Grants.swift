@@ -11,7 +11,7 @@ extension Licensing {
             func held(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func entitled(holder: Swift.String) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func mailed(payment: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
-            func depends(payment: Swift.String, dependencies: [Swift.String]) async throws(Licensing.Unavailable)
+            func depends(payment: Swift.String, dependencies: [Swift.String], moment: Time.Instant) async throws(Licensing.Unavailable)
             func received(receipt: Licensing.Receipt) async throws(Licensing.Unavailable) -> Swift.Bool
             func receipts(from: Time.Instant, until: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Counted]
             func extended(payment: Swift.String, until: Time.Instant) async throws(Licensing.Unavailable) -> Licensing.Grant?

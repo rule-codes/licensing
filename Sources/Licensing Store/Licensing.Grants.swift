@@ -45,33 +45,37 @@ extension Licensing.Grants {
                 }
             },
             depends: { input throws(Licensing.Unavailable) in
-                let (payment, dependencies) = (input.payment, input.dependencies)
+                let (payment, dependencies, moment) = (input.payment, input.dependencies, input.moment)
                 try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
                     try Licensing.Grant.Record.depending(payment, on: dependencies).execute(connection)
+                    guard !dependencies.isEmpty, let held = try Licensing.Grant.Record.of(payment).fetch.one(connection) else { return }
+                    try Licensing.Receipt.Record.dividing(payment: payment, over: dependencies, at: moment).execute(connection)
+                    if let subscription = held.subscription {
+                        try Licensing.Receipt.Record.dividing(subscription: subscription, over: dependencies, at: moment).execute(connection)
+                    }
                 }
             },
             received: { input throws(Licensing.Unavailable) in
                 let receipt = input.receipt
                 return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Bool in
                     if try Licensing.Receipt.Record.of(receipt.id).fetch.one(connection) != nil { return false }
-                    try Licensing.Receipt.Record.insertion(Licensing.Receipt.Record(receipt)).execute(connection)
+                    var grants: [Licensing.Grant.Record] = []
+                    if let payment = receipt.payment {
+                        grants = try Licensing.Grant.Record.of(payment).fetch.all(connection)
+                    } else if let subscription = receipt.subscription {
+                        grants = try Licensing.Grant.Record.renewed(by: subscription).fetch.all(connection)
+                    }
+                    let dependencies = grants.lazy.map(Licensing.Grant.init).first { !$0.dependencies.isEmpty }?.dependencies ?? []
+                    try Licensing.Receipt.Record.insertion(Licensing.Receipt.Record(receipt, dependencies: dependencies)).execute(connection)
                     return true
                 }
             },
             receipts: { input throws(Licensing.Unavailable) in
                 let (from, until) = (input.from, input.until)
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Receipt.Counted] in
-                    let grants = try Licensing.Grant.Record.all.fetch.all(connection).map(Licensing.Grant.init)
-                    return try Licensing.Receipt.Record.all.fetch.all(connection)
-                        .map(Licensing.Receipt.init)
-                        .filter { $0.moment >= from && $0.moment < until }
+                    try Licensing.Receipt.Record.counting(from: from, until: until).fetch.all(connection)
                         .sorted { ($0.moment, $0.id) < ($1.moment, $1.id) }
-                        .map { receipt in
-                            let grant = grants.first { grant in
-                                receipt.payment.map { $0 == grant.payment } ?? false || receipt.subscription.map { $0 == grant.subscription } ?? false
-                            }
-                            return Licensing.Receipt.Counted(receipt: receipt, dependencies: grant?.dependencies ?? [])
-                        }
+                        .map { Licensing.Receipt.Counted(receipt: Licensing.Receipt($0), dependencies: $0.list, divided: $0.divided) }
                 }
             },
             extended: { input throws(Licensing.Unavailable) in
@@ -122,19 +126,15 @@ extension Licensing.Grants {
             refunds: { input throws(Licensing.Unavailable) in
                 let (from, until) = (input.from, input.until)
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Refund.Counted] in
-                    let grants = try Licensing.Grant.Record.all.fetch.all(connection).map(Licensing.Grant.init)
-                    let refunds = try Licensing.Refund.Record.within(from: from, until: until).fetch.all(connection)
+                    let taken = Licensing.Refund.Record.within(from: from, until: until)
+                    let receipts = try Licensing.Receipt.Record.where { $0.id.in(taken.select { $0.receipt }) }.fetch.all(connection)
+                    let held = receipts.reduce(into: [Swift.String: Licensing.Receipt.Record]()) { $0[$1.id] = $1 }
+                    return try taken.fetch.all(connection)
                         .map(Licensing.Refund.init)
                         .sorted { ($0.moment, $0.id) < ($1.moment, $1.id) }
-                    var counted: [Licensing.Refund.Counted] = []
-                    for refund in refunds {
-                        let receipt = try Licensing.Receipt.Record.of(refund.receipt).fetch.one(connection).map(Licensing.Receipt.init)
-                        let grant = grants.first { grant in
-                            receipt.map { receipt in receipt.payment.map { $0 == grant.payment } ?? false || receipt.subscription.map { $0 == grant.subscription } ?? false } ?? false
+                        .map { refund in
+                            Licensing.Refund.Counted(refund: refund, dependencies: held[refund.receipt]?.list ?? [], divided: held[refund.receipt]?.divided)
                         }
-                        counted.append(Licensing.Refund.Counted(refund: refund, dependencies: grant?.dependencies ?? []))
-                    }
-                    return counted
                 }
             },
             settled: { input throws(Licensing.Unavailable) in
