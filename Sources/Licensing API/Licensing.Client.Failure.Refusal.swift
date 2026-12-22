@@ -9,39 +9,41 @@
 
     extension Licensing.Client.Failure: HTTP.Failure {
 
-        public struct Refusal: Coding {
-
-            public typealias Input = HTTP.Router.Response
-
-            public typealias Output = Licensing.Client.Failure
-
-            public typealias Buffer = HTTP.Router.Response
-
-            public typealias Failure = HTTP.Router.Error
-
-            public typealias Body = Never
-
-            public func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Licensing.Client.Failure {
-                guard input.status.isClientError || input.status.isServerError else {
-                    throw .mismatch
-                }
-                input.content = nil
-                return .refused(input.status.code)
-            }
-
-            public func serialize(_ output: Licensing.Client.Failure, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
-                guard case .refused(let code) = output else {
-                    throw .unprintable
-                }
-                buffer.status = HTTP.Status(code)
-            }
-        }
+        public struct Refusal: Coding {}
 
         public static var refusal: Refusal { Refusal() }
 
         public static func unreachable(_ error: any Swift.Error) -> Self { .unreachable }
 
         public static func unreadable(_ error: HTTP.Router.Error) -> Self { .unreadable }
+    }
+
+    extension Licensing.Client.Failure.Refusal {
+
+        public typealias Input = HTTP.Router.Response
+
+        public typealias Output = Licensing.Client.Failure
+
+        public typealias Buffer = HTTP.Router.Response
+
+        public typealias Failure = HTTP.Router.Error
+
+        public typealias Body = Never
+
+        public func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Licensing.Client.Failure {
+            guard input.status.isClientError || input.status.isServerError else {
+                throw .mismatch
+            }
+            input.content = nil
+            return .refused(input.status.code)
+        }
+
+        public func serialize(_ output: Licensing.Client.Failure, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+            guard case .refused(let code) = output else {
+                throw .unprintable
+            }
+            buffer.status = HTTP.Status(code)
+        }
     }
 
     extension Licensing.Client.Send: HTTP.Acknowledged {
