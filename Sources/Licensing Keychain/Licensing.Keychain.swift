@@ -106,7 +106,6 @@
             Self.trial(self, now, installed: installed)
         }
 
-        /// The days of use counted so far, with `day` counted first when it is given.
         public func used(_ now: Time.Instant, on day: Int64? = nil) -> Int {
             Self.used(self, now, on: day)
         }

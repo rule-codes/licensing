@@ -4,9 +4,7 @@ extension Licensing {
     public struct Trial: Equatable, Sendable {
         public var start: Time.Instant
         public var seen: Time.Instant
-        /// The days of use counted so far.
         public var used: Int
-        /// The last day counted, as a day number from `Licensing.Trial.day(_:offset:)`.
         public var day: Int64?
 
         public init(start: Time.Instant, seen: Time.Instant, used: Int = 0, day: Int64? = nil) {
@@ -66,7 +64,6 @@ extension Licensing.Trial {
         Self.start(self, at: now)
     }
 
-    /// The day number of `now` where the clock is `offset` seconds ahead of UTC.
     public static func day(_ now: Time.Instant, offset: Int64) -> Int64 {
         let seconds = now.seconds + offset
         return seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
@@ -80,7 +77,6 @@ extension Licensing.Trial {
         return trial
     }
 
-    /// The trial with `day` counted as a day of use. A day counts once, and a day before the last one counted never does.
     public func using(_ day: Int64) -> Self {
         Self.using(self, on: day)
     }
