@@ -13,7 +13,7 @@
     import Synchronization
     import Testing
 
-    @Suite struct `Licensing.Client over HTTP` {
+    @Suite struct `Licensing.Client Tests` {
 
         final class Seen: Sendable {
             let requests = Mutex<[HTTP.Router.Request]>([])
@@ -51,7 +51,7 @@
         @Test(.timeLimit(.minutes(1))) func `a report goes out on POST /diagnostics/product and its reply comes back`() async throws {
             let seen = Seen()
             let taken = Taken()
-            let report = Licensing.Diagnostics.Report(build: "20261221", system: "macOS 27", summary: "crash", log: "line")
+            let report = Licensing.Diagnostics(build: "20261221", system: "macOS 27", summary: "crash", log: "line")
             try await Self.server(seen: seen, taken: taken).send(product: "films", report: report)
             #expect(seen.all.map(\.method) == [.post])
             #expect(seen.all.map(\.target.reference) == ["/diagnostics/films"])
