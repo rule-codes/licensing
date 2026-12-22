@@ -171,7 +171,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `held(holder:)`
 - `entitled(holder:)`
 - `mailed(payment:moment:)`
-- `depends(payment:dependencies:)`
+- `depends(payment:dependencies:moment:)`
 - `received(receipt:)`
 - `receipts(from:until:)`
 - `extended(payment:until:)`
