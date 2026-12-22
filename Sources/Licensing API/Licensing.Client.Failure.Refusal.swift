@@ -51,7 +51,7 @@
             .post
             HTTP.Segment("diagnostics")
             HTTP.Segment.Value<Swift.String>()
-            HTTP.Body.json(Licensing.Diagnostics.Report.self)
+            HTTP.Body.json(Licensing.Diagnostics.self)
         }
     }
 

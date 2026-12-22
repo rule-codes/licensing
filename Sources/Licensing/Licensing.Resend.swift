@@ -1,0 +1,13 @@
+public import JSON
+import JSON_Macros
+
+extension Licensing {
+    @Coded(keys: .snake, nulls: .omitted)
+    public struct Resend: Swift.Sendable, Swift.Equatable, JSON.Coded {
+        public let email: Swift.String
+
+        public init(email: Swift.String) {
+            self.email = email
+        }
+    }
+}
