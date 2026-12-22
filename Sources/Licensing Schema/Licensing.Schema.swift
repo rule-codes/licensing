@@ -157,6 +157,10 @@ extension Licensing.Schema {
                 ).query
             )
         }
+        migrator.register("Receipt intents") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "intent" TEXT"#, as: Void.self).query)
+            _ = try connection.execute(#sql(#"CREATE INDEX "receiptsByIntent" ON "receipts" ("intent")"#, as: Void.self).query)
+        }
         return migrator
     }
 

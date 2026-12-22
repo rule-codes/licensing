@@ -12,6 +12,7 @@ extension Licensing {
         public let currency: Swift.String
         public let moment: Time.Instant
         public let test: Swift.Bool
+        public let intent: Swift.String?
 
         public init(
             id: Swift.String,
@@ -22,7 +23,8 @@ extension Licensing {
             fee: Cardinal = 0,
             currency: Swift.String,
             moment: Time.Instant,
-            test: Swift.Bool
+            test: Swift.Bool,
+            intent: Swift.String? = nil
         ) {
             self.id = id
             self.payment = payment
@@ -33,6 +35,7 @@ extension Licensing {
             self.currency = currency
             self.moment = moment
             self.test = test
+            self.intent = intent
         }
     }
 }
@@ -52,4 +55,23 @@ extension Licensing.Receipt {
     }
 
     public var net: Cardinal { amount.subtract.saturating(tax).subtract.saturating(fee) }
+}
+
+extension Licensing.Receipt {
+    public func refund(returning total: Cardinal, after earlier: [Licensing.Refund], at moment: Time.Instant) -> Licensing.Refund? {
+        let returned = earlier.reduce(Cardinal.zero) { $0 + $1.amount }
+        let reached = total < amount ? total : amount
+        guard reached > returned, amount > .zero else { return nil }
+        let taxed = earlier.reduce(Cardinal.zero) { $0 + $1.tax }
+        let owed = Cardinal(UInt(clamping: Swift.Int(clamping: tax) * Swift.Int(clamping: reached) / Swift.Int(clamping: amount)))
+        return Licensing.Refund(
+            id: "\(id):\(Swift.Int(clamping: reached))",
+            receipt: id,
+            amount: reached.subtract.saturating(returned),
+            tax: owed.subtract.saturating(taxed),
+            currency: currency,
+            moment: moment,
+            test: test
+        )
+    }
 }

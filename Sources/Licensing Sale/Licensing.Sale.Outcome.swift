@@ -5,6 +5,7 @@ extension Licensing.Sale {
         case granted(Licensing.Grant)
         case known(Licensing.Grant)
         case received(Swift.Bool)
+        case refunded(Swift.Bool)
         case ended(Swift.Int)
         case ignored
     }

@@ -69,7 +69,8 @@ extension Licensing.Schema {
                 fee: 0,
                 currency: "eur",
                 moment: Self.instant(1_700_000_006),
-                test: true
+                test: true,
+                intent: nil
             )
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try Licensing.Receipt.Record.insertion(record).execute(connection)

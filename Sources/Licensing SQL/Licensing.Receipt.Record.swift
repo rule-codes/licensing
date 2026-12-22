@@ -16,6 +16,7 @@ extension Licensing.Receipt {
         public let currency: Swift.String
         @Column(as: Licensing.Seconds.self) public let moment: Time.Instant
         public let test: Swift.Bool
+        public let intent: Swift.String?
 
         package init(
             id: Swift.String,
@@ -26,7 +27,8 @@ extension Licensing.Receipt {
             fee: Swift.Int,
             currency: Swift.String,
             moment: Time.Instant,
-            test: Swift.Bool
+            test: Swift.Bool,
+            intent: Swift.String?
         ) {
             self.id = id
             self.payment = payment
@@ -37,6 +39,7 @@ extension Licensing.Receipt {
             self.currency = currency
             self.moment = moment
             self.test = test
+            self.intent = intent
         }
     }
 }
@@ -52,8 +55,13 @@ extension Licensing.Receipt.Record {
             fee: Swift.Int(clamping: receipt.fee),
             currency: receipt.currency,
             moment: receipt.moment,
-            test: receipt.test
+            test: receipt.test,
+            intent: receipt.intent
         )
+    }
+
+    package static func paid(by intent: Swift.String) -> SQL.Where<Self> {
+        Self.where { $0.intent.eq(intent) }
     }
 
     package static func of(_ id: Swift.String) -> SQL.Where<Self> {
@@ -72,7 +80,8 @@ extension Licensing.Receipt {
             fee: Cardinal(Swift.UInt(clamping: record.fee)),
             currency: record.currency,
             moment: record.moment,
-            test: record.test
+            test: record.test,
+            intent: record.intent
         )
     }
 }

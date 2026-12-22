@@ -108,6 +108,17 @@ extension Licensing.Grants {
                     return true
                 }
             },
+            returned: { input throws(Licensing.Unavailable) in
+                let (intent, total, moment, test) = (input.intent, input.total, input.moment, input.test)
+                return try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Bool in
+                    guard let held = try Licensing.Receipt.Record.paid(by: intent).fetch.one(connection), held.test == test else { return false }
+                    let receipt = Licensing.Receipt(held)
+                    let earlier = try Licensing.Refund.Record.returning(receipt.id).fetch.all(connection).map(Licensing.Refund.init)
+                    guard let refund = receipt.refund(returning: total, after: earlier, at: moment) else { return false }
+                    try Licensing.Refund.Record.insertion(Licensing.Refund.Record(refund)).execute(connection)
+                    return true
+                }
+            },
             refunds: { input throws(Licensing.Unavailable) in
                 let (from, until) = (input.from, input.until)
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Refund.Counted] in

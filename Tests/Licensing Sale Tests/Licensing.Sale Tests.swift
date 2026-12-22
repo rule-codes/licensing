@@ -50,7 +50,10 @@ import Time
         "once": paid("cs_test_once0001", subscription: nil),
         "account": paid(holder: "buyer@example.com", customer: "cus_1"),
         "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
-        "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, fee: 10_000, currency: "eur", test: true),
+        "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: "eur", test: true),
+        "returned": .refunded(intent: "pi_in_1", total: 302_500, test: true),
+        "emptied": .refunded(intent: "pi_in_1", total: 605_000, test: true),
+        "elsewhere": .refunded(intent: "pi_unknown", total: 1, test: true),
         "ended": .ended(subscription: "sub_1"),
         "other": .other,
     ]
@@ -65,6 +68,12 @@ import Time
                 guard name != "down" else { throw .unavailable(503) }
                 guard let event = events[name] else { throw .malformed }
                 return event
+            },
+            settlement: { input throws(Licensing.Checkout.Failure) in
+                switch input.reference {
+                case .intent(let intent): Licensing.Checkout.Settled(intent: intent, fee: .zero)
+                case .invoice(let invoice): Licensing.Checkout.Settled(intent: "pi_" + invoice, fee: invoice == "in_2" ? 10_000 : .zero)
+                }
             }
         )
     }
@@ -401,5 +410,26 @@ import Time
         #expect(counted.map(\.receipt.net) == [490_000])
         let lines = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: Self.pool, mode: .test, in: sale)
         #expect(lines.map(\.part.amount) == [245_000])
+    }
+
+    @Test func `a refund event is recorded once, by what it returns beyond what was already returned`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"])
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
+        func owed() async throws -> [Cardinal] {
+            try await Licensing.Sale.payouts(for: Self.ada, in: period, by: Self.pool, mode: .test, in: sale).map(\.amount)
+        }
+        #expect(try await owed() == [250_000])
+
+        #expect(try await sale.receive(Self.delivery("returned", at: 1_800_000_500)) == .refunded(true))
+        #expect(try await sale.receive(Self.delivery("returned", at: 1_800_000_600)) == .refunded(false))
+        #expect(try await owed() == [125_000])
+
+        #expect(try await sale.receive(Self.delivery("emptied", at: 1_800_000_700)) == .refunded(true))
+        #expect(try await sale.receive(Self.delivery("returned", at: 1_800_000_800)) == .refunded(false))
+        #expect(try await owed().isEmpty)
+        #expect(try await sale.receive(Self.delivery("elsewhere")) == .refunded(false))
     }
 }

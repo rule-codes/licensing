@@ -1,3 +1,4 @@
+public import Cardinal
 public import Interface
 public import Time
 
@@ -17,6 +18,7 @@ extension Licensing {
             func lapsing(before: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Grant]
             func reminded(payment: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
             func refunded(refund: Licensing.Refund) async throws(Licensing.Unavailable) -> Swift.Bool
+            func returned(intent: Swift.String, total: Cardinal, moment: Time.Instant, test: Swift.Bool) async throws(Licensing.Unavailable) -> Swift.Bool
             func refunds(from: Time.Instant, until: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Refund.Counted]
             func settled(payout: Licensing.Payout) async throws(Licensing.Unavailable) -> Swift.String?
             func settle(payout: Licensing.Payout, reference: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)

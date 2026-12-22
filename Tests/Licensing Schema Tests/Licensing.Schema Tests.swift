@@ -18,6 +18,7 @@ import Testing
         "Subscriptions 9acb47a0164b10652d61f391084d4336684781a2733dd85f06b1bbe62bf23443",
         "Receipt fees 92863db812c65ff7e190ef8b23445e74fb091a343f18214897684acb961cd587",
         "Payouts and refunds cf0a2ad5e23248bf00d9753cea82d6e14b1d87018bf57567eac260b125c95597",
+        "Receipt intents 05d1c63a87b4b20511ba0c2319c15ca0628afe0b6fb845ec29d4389ead9e0883",
     ]
 
     @Test(.timeLimit(.minutes(1))) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {

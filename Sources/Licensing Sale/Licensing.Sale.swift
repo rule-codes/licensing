@@ -1,3 +1,4 @@
+import Cardinal
 public import Licensing
 public import Time
 
@@ -54,7 +55,18 @@ extension Licensing.Sale {
                         customer: paid.customer
                     )
                 )
+                let outcome: Outcome
+                if grant.mailed == nil {
+                    try await sale.letter(grant)
+                    try await sale.grants.mailed(payment: grant.payment, moment: delivery.moment)
+                    grant.mailed = delivery.moment
+                    outcome = .granted(grant)
+                } else {
+                    outcome = .known(grant)
+                }
                 if paid.term == .once {
+                    let fee: Cardinal =
+                        if let intent = paid.intent { try await sale.settlement(.intent(intent)).fee } else { .zero }
                     _ = try await sale.grants.received(
                         receipt: Licensing.Receipt(
                             id: paid.payment,
@@ -62,25 +74,37 @@ extension Licensing.Sale {
                             subscription: nil,
                             amount: paid.amount,
                             tax: paid.tax,
-                            fee: paid.fee,
+                            fee: fee,
                             currency: paid.currency,
                             moment: delivery.moment,
-                            test: paid.test
+                            test: paid.test,
+                            intent: paid.intent
                         )
                     )
                 }
-                guard grant.mailed == nil else { return .known(grant) }
-                try await sale.letter(grant)
-                try await sale.grants.mailed(payment: grant.payment, moment: delivery.moment)
-                grant.mailed = delivery.moment
-                return .granted(grant)
+                return outcome
 
-            case .received(let id, let subscription, let amount, let tax, let fee, let currency, let test):
+            case .received(let id, let subscription, let amount, let tax, let currency, let test):
+                let settlement = try await sale.settlement(.invoice(id))
                 return .received(
                     try await sale.grants.received(
-                        receipt: Licensing.Receipt(id: id, payment: nil, subscription: subscription, amount: amount, tax: tax, fee: fee, currency: currency, moment: delivery.moment, test: test)
+                        receipt: Licensing.Receipt(
+                            id: id,
+                            payment: nil,
+                            subscription: subscription,
+                            amount: amount,
+                            tax: tax,
+                            fee: settlement.fee,
+                            currency: currency,
+                            moment: delivery.moment,
+                            test: test,
+                            intent: settlement.intent
+                        )
                     )
                 )
+
+            case .refunded(let intent, let total, let test):
+                return .refunded(try await sale.grants.returned(intent: intent, total: total, moment: delivery.moment, test: test))
 
             case .ended(let subscription):
                 return .ended(try await sale.grants.ended(subscription: subscription, moment: delivery.moment))
@@ -90,6 +114,14 @@ extension Licensing.Sale {
             }
         } catch {
             throw .unavailable
+        }
+    }
+
+    private func settlement(_ reference: Licensing.Checkout.Settled.Reference) async throws(Licensing.Unavailable) -> Licensing.Checkout.Settled {
+        do throws(Licensing.Checkout.Failure) {
+            return try await checkout.settlement(reference: reference)
+        } catch {
+            throw Licensing.Unavailable()
         }
     }
 

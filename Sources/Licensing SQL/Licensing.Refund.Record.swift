@@ -44,6 +44,10 @@ extension Licensing.Refund.Record {
         Self.where { $0.id.eq(id) }
     }
 
+    package static func returning(_ receipt: Swift.String) -> SQL.Where<Self> {
+        Self.where { $0.receipt.eq(receipt) }
+    }
+
     package static func within(from: Time.Instant, until: Time.Instant) -> SQL.Where<Self> {
         Self.where { $0.moment.gte(#bind(from)) && $0.moment.lt(#bind(until)) }
     }
