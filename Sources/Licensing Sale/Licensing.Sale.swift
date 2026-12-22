@@ -217,21 +217,25 @@ extension Licensing.Sale {
         let current = taken.filter { $0.moment >= from }.map(\.share)
         let earlier = taken.filter { $0.moment < from }
         guard let first = earlier.lazy.map(\.moment).min() else { return current }
-        let start = try month(of: first)
+        let schedule = try await sale.grants.schedule(creator: creator)
+        let start = try beginning(of: first, in: schedule)
         let received = try await income(for: creator, from: start, until: from, by: pool, mode: mode, in: sale)
         var refunded: [Time.Instant: [Licensing.Receipt.Share]] = [:]
-        for entry in earlier { refunded[try month(of: entry.moment), default: []].append(entry.share) }
+        for entry in earlier { refunded[try beginning(of: entry.moment, in: schedule), default: []].append(entry.share) }
         var earned: [Time.Instant: [Licensing.Receipt.Share]] = [:]
-        for entry in received { earned[try month(of: entry.moment), default: []].append(entry.share) }
-        let carried = Swift.Set(refunded.keys).union(earned.keys).sorted().reduce(into: [Licensing.Receipt.Share]()) { carried, month in
-            carried = Licensing.Receipt.Share.outstanding(carried + (refunded[month] ?? []), after: earned[month] ?? [])
+        for entry in received { earned[try beginning(of: entry.moment, in: schedule), default: []].append(entry.share) }
+        let carried = Swift.Set(refunded.keys).union(earned.keys).sorted().reduce(into: [Licensing.Receipt.Share]()) { carried, period in
+            carried = Licensing.Receipt.Share.outstanding(carried + (refunded[period] ?? []), after: earned[period] ?? [])
         }
         return carried + current
     }
 
-    static func month(of moment: Time.Instant) throws(Licensing.Unavailable) -> Time.Instant {
+    private static func beginning(
+        of moment: Time.Instant,
+        in schedule: Licensing.Payout.Schedule
+    ) throws(Licensing.Unavailable) -> Time.Instant {
         do throws(ISO.`8601`.CalendarDate.Error) {
-            return try Licensing.Payout.Period.month(of: moment).from
+            return try schedule.period(of: moment).from
         } catch {
             throw Licensing.Unavailable()
         }
@@ -248,6 +252,7 @@ extension Licensing.Sale {
     ) async throws(Licensing.Payout.Failure) -> [Licensing.Payout.Paid] {
         let owed: [Licensing.Payout]
         do throws(Licensing.Unavailable) {
+            guard try await !sale.grants.schedule(creator: creator).rhythm(at: period.from).isInvoiced else { return [] }
             owed = try await Self.payouts(for: creator, in: period, by: pool, mode: mode, in: sale)
         } catch {
             throw .unavailable(0)
@@ -272,5 +277,43 @@ extension Licensing.Sale {
             paid.append(Licensing.Payout.Paid(payout: payout, reference: reference))
         }
         return paid
+    }
+}
+
+extension Licensing.Sale {
+    public static func invoiced(
+        _ creator: Licensing.Creator,
+        in period: Licensing.Payout.Period,
+        reference: Swift.String,
+        by pool: Licensing.Pool,
+        mode: Licensing.Mode = .live,
+        at moment: Time.Instant,
+        in sale: Self
+    ) async throws(Licensing.Payout.Invoice.Failure) -> [Licensing.Payout.Paid] {
+        guard period.until <= moment else { throw .unfinished }
+        let schedule: Licensing.Payout.Schedule
+        do throws(Licensing.Unavailable) {
+            schedule = try await sale.grants.schedule(creator: creator)
+        } catch {
+            throw .unavailable
+        }
+        let held: Licensing.Payout.Period
+        do throws(ISO.`8601`.CalendarDate.Error) {
+            held = try schedule.period(of: period.from)
+        } catch {
+            throw .unavailable
+        }
+        guard schedule.rhythm(at: period.from).isInvoiced, period == held else { throw .uninvoiced }
+        do throws(Licensing.Unavailable) {
+            var paid: [Licensing.Payout.Paid] = []
+            for payout in try await payouts(for: creator, in: period, by: pool, mode: mode, in: sale) {
+                guard try await sale.grants.settled(payout: payout) == nil else { continue }
+                try await sale.grants.settle(payout: payout, reference: reference, moment: moment)
+                paid.append(Licensing.Payout.Paid(payout: payout, reference: reference))
+            }
+            return paid
+        } catch {
+            throw .unavailable
+        }
     }
 }

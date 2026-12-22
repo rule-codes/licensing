@@ -22,6 +22,8 @@ extension Licensing {
             func refunds(from: Time.Instant, until: Time.Instant) async throws(Licensing.Unavailable) -> [Licensing.Refund.Counted]
             func settled(payout: Licensing.Payout) async throws(Licensing.Unavailable) -> Swift.String?
             func settle(payout: Licensing.Payout, reference: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
+            func schedule(creator: Licensing.Creator) async throws(Licensing.Unavailable) -> Licensing.Payout.Schedule
+            func choose(creator: Licensing.Creator, rhythm: Licensing.Payout.Rhythm, moment: Time.Instant) async throws(Licensing.Unavailable)
             func ended(subscription: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable) -> Swift.Int
         }
     }

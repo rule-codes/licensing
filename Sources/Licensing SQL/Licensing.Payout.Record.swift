@@ -44,6 +44,12 @@ extension Licensing.Payout.Record {
         )
     }
 
+    package static func latest(of creator: Licensing.Creator) -> SQL.SelectOf<Self> {
+        Self.where { $0.creator.eq(creator) && $0.test.eq(false) }
+            .order { $0.ends.desc() }
+            .limit(1)
+    }
+
     package static func of(_ payout: Licensing.Payout) -> SQL.Where<Self> {
         let (creator, starts, ends, currency, test) = (payout.creator, payout.period.from, payout.period.until, payout.currency, payout.test)
         return Self.where {

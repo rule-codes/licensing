@@ -21,10 +21,20 @@ extension Licensing.Payout.Period {
         self.init(from: Self.instant(of: from.daysSinceUnixEpoch), until: Self.instant(of: until.daysSinceUnixEpoch))
     }
 
-    public static func month(of moment: Time.Instant) throws(ISO.`8601`.CalendarDate.Error) -> Self {
+    public init(_ rhythm: Licensing.Payout.Rhythm, containing moment: Time.Instant) throws(ISO.`8601`.CalendarDate.Error) {
         let seconds = Swift.Int(moment.seconds)
-        let days = seconds >= 0 ? seconds / day : -((-seconds + day - 1) / day)
-        return try Self(ISO.`8601`.CalendarDate.Month(ISO.`8601`.CalendarDate(daysSinceUnixEpoch: days)))
+        let days = seconds >= 0 ? seconds / Self.day : -((-seconds + Self.day - 1) / Self.day)
+        let month = try ISO.`8601`.CalendarDate.Month(ISO.`8601`.CalendarDate(daysSinceUnixEpoch: days))
+        let first = (month.month - 1) / rhythm.months * rhythm.months + 1
+        let last = first + rhythm.months
+        let next = last > 12 ? (month.year + 1, last - 12) : (month.year, last)
+        let from = try ISO.`8601`.CalendarDate(year: month.year, month: first, day: 1)
+        let until = try ISO.`8601`.CalendarDate(year: next.0, month: next.1, day: 1)
+        self.init(from: Self.instant(of: from.daysSinceUnixEpoch), until: Self.instant(of: until.daysSinceUnixEpoch))
+    }
+
+    public static func month(of moment: Time.Instant) throws(ISO.`8601`.CalendarDate.Error) -> Self {
+        try Self(.monthly, containing: moment)
     }
 
     public var previous: Self {

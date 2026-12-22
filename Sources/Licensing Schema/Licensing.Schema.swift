@@ -179,6 +179,21 @@ extension Licensing.Schema {
             )
             _ = try connection.execute(#sql(#"UPDATE "receipts" SET "divided" = "moment" WHERE "dependencies" IS NOT NULL"#, as: Void.self).query)
         }
+        migrator.register("Payment rhythms") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+            _ = try connection.execute(
+                #sql(
+                    """
+                    CREATE TABLE "rhythms" (
+                        "creator" TEXT NOT NULL,
+                        "since" BIGINT NOT NULL,
+                        "rhythm" TEXT NOT NULL,
+                        PRIMARY KEY ("creator", "since")
+                    )
+                    """,
+                    as: Void.self
+                ).query
+            )
+        }
         return migrator
     }
 

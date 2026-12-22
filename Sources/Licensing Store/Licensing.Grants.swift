@@ -1,3 +1,4 @@
+import ISO_8601
 public import ISO_9075_Call_Level_Interface
 public import Licensing
 import Licensing_SQL
@@ -151,6 +152,32 @@ extension Licensing.Grants {
                     if try Licensing.Payout.Record.of(payout).fetch.one(connection) != nil { return }
                     try Licensing.Payout.Record.insertion(Licensing.Payout.Record(payout, reference: reference, paid: moment)).execute(connection)
                 }
+            },
+            schedule: { input throws(Licensing.Unavailable) in
+                let creator = input.creator
+                return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Licensing.Payout.Schedule in
+                    try Licensing.Payout.Schedule(Licensing.Payout.Schedule.Record.of(creator).fetch.all(connection))
+                }
+            },
+            choose: { input throws(Licensing.Unavailable) in
+                let (creator, rhythm, moment) = (input.creator, input.rhythm, input.moment)
+                let chosen = try await database.write(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> Swift.Bool in
+                    let held = try Licensing.Payout.Schedule(Licensing.Payout.Schedule.Record.of(creator).fetch.all(connection))
+                    guard held.chosen != rhythm else { return true }
+                    let paid = try Licensing.Payout.Record.latest(of: creator).fetch.one(connection)?.ends
+                    let change: Licensing.Payout.Schedule.Change
+                    do throws(ISO.`8601`.CalendarDate.Error) {
+                        change = try held.choosing(rhythm, at: moment, paid: paid)
+                    } catch {
+                        return false
+                    }
+                    try Licensing.Payout.Schedule.Record.superseded(creator, by: change, at: moment).delete().execute(connection)
+                    try Licensing.Payout.Schedule.Record
+                        .insertion(Licensing.Payout.Schedule.Record(creator: creator, since: change.since, rhythm: change.rhythm.rawValue))
+                        .execute(connection)
+                    return true
+                }
+                guard chosen else { throw Licensing.Unavailable() }
             },
             ended: { input throws(Licensing.Unavailable) in
                 let (subscription, moment) = (input.subscription, input.moment)

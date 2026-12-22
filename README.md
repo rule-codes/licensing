@@ -84,8 +84,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Licensing.Mode` (enum)
 - `Licensing.Payout` (struct)
 - `Licensing.Payout.Failure` (enum)
+- `Licensing.Payout.Invoice` (enum)
+- `Licensing.Payout.Invoice.Failure` (enum)
 - `Licensing.Payout.Paid` (struct)
 - `Licensing.Payout.Period` (struct)
+- `Licensing.Payout.Rhythm` (enum)
+- `Licensing.Payout.Schedule` (struct)
+- `Licensing.Payout.Schedule.Change` (struct)
 - `Licensing.Payouts` (struct)
 - `Licensing.Payouts.Interface` (protocol)
 - `Licensing.Pool` (struct)
@@ -132,6 +137,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Licensing.Grant.Record` (struct)
 - `Licensing.Payout.Record` (struct)
+- `Licensing.Payout.Schedule.Record` (struct)
 - `Licensing.Receipt.Record` (struct)
 - `Licensing.Refund.Record` (struct)
 - `Licensing.Seconds` (typealias)
@@ -181,6 +187,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `refunds(from:until:)`
 - `settled(payout:)`
 - `settle(payout:reference:moment:)`
+- `schedule(creator:)`
+- `choose(creator:rhythm:moment:)`
 - `ended(subscription:moment:)`
 
 ### `Licensing.Keys`
