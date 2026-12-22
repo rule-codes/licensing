@@ -8,3 +8,5 @@ extension Licensing.Metering {
         case ignored
     }
 }
+
+extension Licensing.Metering.Outcome: Swift.Hashable {}

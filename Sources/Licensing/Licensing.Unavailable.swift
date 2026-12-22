@@ -3,3 +3,5 @@ extension Licensing {
         public init() {}
     }
 }
+
+extension Licensing.Unavailable: Swift.Hashable {}

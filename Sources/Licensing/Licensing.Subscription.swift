@@ -35,3 +35,5 @@ extension Licensing {
         }
     }
 }
+
+extension Licensing.Subscription: Swift.Hashable {}

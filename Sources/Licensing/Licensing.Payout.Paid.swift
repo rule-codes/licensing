@@ -9,3 +9,5 @@ extension Licensing.Payout {
         }
     }
 }
+
+extension Licensing.Payout.Paid: Swift.Hashable {}

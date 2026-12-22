@@ -26,3 +26,5 @@ extension Licensing {
 extension Licensing.Refund {
     public var net: Cardinal { amount.subtract.saturating(tax) }
 }
+
+extension Licensing.Refund: Swift.Hashable {}

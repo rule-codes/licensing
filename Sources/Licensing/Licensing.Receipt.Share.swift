@@ -29,3 +29,5 @@ extension Licensing.Receipt.Share {
         }
     }
 }
+
+extension Licensing.Receipt.Share: Swift.Hashable {}

@@ -18,3 +18,5 @@ extension Licensing.Meter {
         }
     }
 }
+
+extension Licensing.Meter.Reading: Swift.Hashable {}

@@ -35,8 +35,7 @@ extension Licensing.Payout {
             grouping: refunds.filter { $0.part.creator == creator },
             by: \.currency
         )
-        return grouped.keys.sorted().compactMap { currency in
-            let held = grouped[currency] ?? []
+        return grouped.sorted { $0.key < $1.key }.compactMap { currency, held in
             let gross = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
             let returned = (refunded[currency] ?? []).reduce(Cardinal.zero) { $0 + $1.part.amount }
             let amount = gross.subtract.saturating(returned)
@@ -49,3 +48,5 @@ extension Licensing.Payout {
         "payout-\(creator)-\(period.from.seconds)-\(period.until.seconds)-\(currency)\(test ? "-test" : "")"
     }
 }
+
+extension Licensing.Payout: Swift.Hashable {}

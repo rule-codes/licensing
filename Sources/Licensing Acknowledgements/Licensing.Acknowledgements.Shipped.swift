@@ -25,3 +25,5 @@ extension Licensing.Acknowledgements.Shipped {
         self.init(packages: walk.shipped, missing: products.filter { !available.contains($0) })
     }
 }
+
+extension Licensing.Acknowledgements.Shipped: Swift.Hashable {}

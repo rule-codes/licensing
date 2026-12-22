@@ -13,3 +13,5 @@ extension Licensing.Refund {
         }
     }
 }
+
+extension Licensing.Refund.Counted: Swift.Hashable {}

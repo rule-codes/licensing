@@ -38,7 +38,7 @@ extension Licensing.Pool {
 
     static func divide(_ amount: Swift.Int, by weights: [Swift.Int]) -> [Swift.Int] {
         let sum = weights.reduce(0, +)
-        guard sum > 0 else { return weights.map { _ in 0 } }
+        guard sum > 0 else { return [Swift.Int](repeating: 0, count: weights.count) }
         var shares = weights.map { amount * $0 / sum }
         let left = amount - shares.reduce(0, +)
         let order = weights.indices.sorted { (amount * weights[$0] % sum, $1) > (amount * weights[$1] % sum, $0) }
@@ -66,3 +66,5 @@ extension Licensing.Pool {
         }
     }
 }
+
+extension Licensing.Pool: Swift.Hashable {}

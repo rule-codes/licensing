@@ -7,3 +7,5 @@ extension Licensing.Configuration {
         case sandboxPurchase(IETF.RFC.`3986`.URI)
     }
 }
+
+extension Licensing.Configuration.Refusal: Swift.Hashable {}

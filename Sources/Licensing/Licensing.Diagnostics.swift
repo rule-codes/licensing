@@ -17,3 +17,5 @@ extension Licensing {
         }
     }
 }
+
+extension Licensing.Diagnostics: Swift.Hashable {}

@@ -40,8 +40,8 @@ extension Licensing.Trial {
         guard let start = kept.map(\.start).min() else { return Self(start: now, seen: now) }
         return Self(
             start: start,
-            seen: max(kept.map(\.seen).max() ?? now, now),
-            used: kept.map(\.used).max() ?? .zero,
+            seen: kept.map(\.seen).reduce(now, max),
+            used: kept.map(\.used).reduce(.zero, max),
             day: kept.compactMap(\.day).max()
         )
     }
@@ -94,3 +94,5 @@ extension String {
         self = "\(trial.start.seconds) \(trial.seen.seconds) \(trial.used) \(day)"
     }
 }
+
+extension Licensing.Trial: Swift.Hashable {}

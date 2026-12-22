@@ -21,3 +21,5 @@ extension Licensing.Usage.Report {
         Swift.String("\(subscription)-\(usage.day.number)".suffix(100))
     }
 }
+
+extension Licensing.Usage.Report: Swift.Hashable {}

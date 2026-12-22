@@ -5,3 +5,5 @@ extension Licensing.Meter {
         case other
     }
 }
+
+extension Licensing.Meter.Event: Swift.Hashable {}

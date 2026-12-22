@@ -24,18 +24,20 @@ extension Licensing.Grants {
             held: { input throws(Licensing.Unavailable) in
                 let holder = input.holder
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
-                    try Licensing.Grant.Record.held(by: holder).fetch.all(connection)
+                    try Licensing.Grant.Record.held(by: holder)
+                        .order { ($0.since.desc(), $0.payment.desc()) }
+                        .fetch.all(connection)
                         .map(Licensing.Grant.init)
-                        .sorted { ($0.since, $0.payment) > ($1.since, $1.payment) }
                 }
             },
             entitled: { input throws(Licensing.Unavailable) in
                 let holder = input.holder
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
-                    try Licensing.Grant.Record.held(by: holder).fetch.all(connection)
+                    try Licensing.Grant.Record.held(by: holder)
+                        .where { $0.test.eq(false) }
+                        .order { ($0.since.desc(), $0.payment.desc()) }
+                        .fetch.all(connection)
                         .map(Licensing.Grant.init)
-                        .filter { !$0.test }
-                        .sorted { ($0.since, $0.payment) > ($1.since, $1.payment) }
                 }
             },
             mailed: { input throws(Licensing.Unavailable) in
@@ -92,10 +94,10 @@ extension Licensing.Grants {
             lapsing: { input throws(Licensing.Unavailable) in
                 let before = input.before
                 return try await database.read(as: Licensing.Unavailable.self) { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) -> [Licensing.Grant] in
-                    try Licensing.Grant.Record.all.fetch.all(connection)
+                    try Licensing.Grant.Record.lapsing(before: before)
+                        .order { ($0.until, $0.payment) }
+                        .fetch.all(connection)
                         .map(Licensing.Grant.init)
-                        .filter { grant in !grant.test && grant.reminded == nil && grant.until.map { $0 < before } ?? false }
-                        .sorted { ($0.until ?? Time.Instant(secondsSinceUnixEpoch: 0), $0.payment) < ($1.until ?? Time.Instant(secondsSinceUnixEpoch: 0), $1.payment) }
                 }
             },
             reminded: { input throws(Licensing.Unavailable) in

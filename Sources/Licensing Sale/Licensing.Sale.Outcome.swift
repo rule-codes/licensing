@@ -10,3 +10,5 @@ extension Licensing.Sale {
         case ignored
     }
 }
+
+extension Licensing.Sale.Outcome: Swift.Hashable {}

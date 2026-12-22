@@ -5,3 +5,5 @@ extension Licensing.Payout {
         case unavailable(Swift.Int)
     }
 }
+
+extension Licensing.Payout.Failure: Swift.Hashable {}

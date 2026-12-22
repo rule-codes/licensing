@@ -49,3 +49,5 @@ extension Licensing.Payout.Record {
         }
     }
 }
+
+extension Licensing.Payout.Record: Swift.Hashable {}

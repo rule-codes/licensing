@@ -91,3 +91,5 @@ extension Licensing.Subscription {
         )
     }
 }
+
+extension Licensing.Subscription.Record: Swift.Hashable {}

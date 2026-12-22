@@ -75,3 +75,5 @@ extension Licensing.Receipt {
         )
     }
 }
+
+extension Licensing.Receipt: Swift.Hashable {}

@@ -67,3 +67,7 @@
 
     extension Licensing.Client: HTTP.Interface {}
 #endif
+
+extension Licensing.Client.Failure.Refusal: Swift.Sendable {}
+extension Licensing.Client.Failure.Refusal: Swift.Equatable {}
+extension Licensing.Client.Failure.Refusal: Swift.Hashable {}

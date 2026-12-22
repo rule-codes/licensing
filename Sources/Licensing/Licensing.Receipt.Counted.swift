@@ -13,3 +13,5 @@ extension Licensing.Receipt {
         }
     }
 }
+
+extension Licensing.Receipt.Counted: Swift.Hashable {}

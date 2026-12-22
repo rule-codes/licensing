@@ -67,3 +67,5 @@ extension Bool {
         }
     }
 }
+
+extension Licensing.Status: Swift.Hashable {}

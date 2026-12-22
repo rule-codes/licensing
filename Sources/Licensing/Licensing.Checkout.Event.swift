@@ -9,3 +9,5 @@ extension Licensing.Checkout {
         case other
     }
 }
+
+extension Licensing.Checkout.Event: Swift.Hashable {}

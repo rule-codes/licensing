@@ -13,3 +13,5 @@ extension Licensing.Pool {
         }
     }
 }
+
+extension Licensing.Pool.Part: Swift.Hashable {}

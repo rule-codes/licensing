@@ -66,3 +66,5 @@ extension Licensing.Refund {
         )
     }
 }
+
+extension Licensing.Refund.Record: Swift.Hashable {}

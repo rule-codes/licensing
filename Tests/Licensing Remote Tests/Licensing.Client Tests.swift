@@ -81,6 +81,13 @@
             }
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a reply that is neither an acknowledgement nor a refusal is unreadable`() async throws {
+            let client = Licensing.Client(sending: HTTP.Client.answered { _ in .init(status: HTTP.Status(302)) })
+            await #expect(throws: Licensing.Client.Failure.unreadable) {
+                try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
+            }
+        }
+
         @Test(.timeLimit(.minutes(1))) func `an error of the client is the unreachable failure`() async throws {
             let client = Licensing.Client(sending: HTTP.Client { _ throws(HTTP.Client.Error) in throw .unreachable })
             await #expect(throws: Licensing.Client.Failure.unreachable) {

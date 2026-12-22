@@ -13,3 +13,5 @@ extension Licensing.Checkout {
         }
     }
 }
+
+extension Licensing.Checkout.Delivery: Swift.Hashable {}

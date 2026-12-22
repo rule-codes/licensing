@@ -23,8 +23,10 @@ extension Licensing.Acknowledgements.Shipped.Walk {
     }
 
     mutating func product(_ name: Package.Product.Name, in package: Package.Dependency.Evaluation.Identity?, _ evaluation: Package.Manifest.Evaluation) {
-        for target in evaluation.products.first(where: { $0.name == name })?.targets ?? [] {
-            walk(target, in: package, evaluation)
+        for product in evaluation.products where product.name == name {
+            for target in product.targets {
+                walk(target, in: package, evaluation)
+            }
         }
     }
 

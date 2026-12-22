@@ -5,3 +5,5 @@ extension Licensing.Client {
         case unreadable
     }
 }
+
+extension Licensing.Client.Failure: Swift.Hashable {}

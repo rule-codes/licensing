@@ -91,3 +91,5 @@ extension Licensing.Grant {
         return names.sorted()
     }
 }
+
+extension Licensing.Grant: Swift.Hashable {}

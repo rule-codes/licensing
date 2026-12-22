@@ -47,3 +47,5 @@ extension Licensing.Checkout.Event {
         }
     }
 }
+
+extension Licensing.Checkout.Event.Paid: Swift.Hashable {}

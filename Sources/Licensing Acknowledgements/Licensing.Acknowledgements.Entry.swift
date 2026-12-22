@@ -27,3 +27,5 @@ extension Licensing.Acknowledgements {
         }
     }
 }
+
+extension Licensing.Acknowledgements.Entry: Swift.Hashable {}

@@ -100,6 +100,10 @@ extension Licensing.Grant.Record {
         Self.where { $0.holder.eq(holder) }
     }
 
+    package static func lapsing(before moment: Time.Instant) -> SQL.Where<Self> {
+        Self.where { $0.test.eq(false) && $0.reminded.is(nil) && $0.until.lt(#bind(Time.Instant?.some(moment))) }
+    }
+
     package static func of(_ payment: Swift.String) -> SQL.Where<Self> {
         Self.where { $0.payment.eq(payment) }
     }
@@ -158,3 +162,5 @@ extension Licensing.Grant {
         self.reminded = record.reminded
     }
 }
+
+extension Licensing.Grant.Record: Swift.Hashable {}

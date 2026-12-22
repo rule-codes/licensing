@@ -56,3 +56,5 @@ extension Licensing.Usage.Report {
         )
     }
 }
+
+extension Licensing.Usage.Record: Swift.Hashable {}

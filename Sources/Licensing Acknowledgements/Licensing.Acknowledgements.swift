@@ -111,3 +111,5 @@ extension Licensing.Acknowledgements {
         return Swift.String(decoding: bytes, as: UTF8.self) + "\n"
     }
 }
+
+extension Licensing.Acknowledgements: Swift.Hashable {}
