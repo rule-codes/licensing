@@ -199,7 +199,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### `Licensing.Payouts`
 
-- `open(creator:email:)`
+- `open(payee:email:)`
 - `onboard(account:back:again:)`
 - `ready(account:)`
 - `pay(payout:account:)`

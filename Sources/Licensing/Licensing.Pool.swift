@@ -48,7 +48,7 @@ extension Licensing.Pool {
 }
 
 extension Licensing.Pool {
-    public static func statement(for creator: Swift.String, of payments: [(received: Cardinal, dependencies: [Swift.String])], in pool: Self) -> [Part] {
+    public static func statement(for creator: Licensing.Creator, of payments: [(received: Cardinal, dependencies: [Swift.String])], in pool: Self) -> [Part] {
         payments.flatMap { parts(of: $0.received, over: $0.dependencies, in: pool) }.filter { $0.creator == creator }
     }
 }

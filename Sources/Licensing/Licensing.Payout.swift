@@ -3,14 +3,14 @@ import Time
 
 extension Licensing {
     public struct Payout: Swift.Sendable, Swift.Equatable {
-        public let creator: Swift.String
+        public let creator: Licensing.Creator
         public let period: Period
         public let currency: Swift.String
         public let amount: Cardinal
         public let shares: [Licensing.Receipt.Share]
         public let test: Swift.Bool
 
-        public init(creator: Swift.String, period: Period, currency: Swift.String, amount: Cardinal, shares: [Licensing.Receipt.Share], test: Swift.Bool) {
+        public init(creator: Licensing.Creator, period: Period, currency: Swift.String, amount: Cardinal, shares: [Licensing.Receipt.Share], test: Swift.Bool) {
             self.creator = creator
             self.period = period
             self.currency = currency
@@ -23,7 +23,7 @@ extension Licensing {
 
 extension Licensing.Payout {
     public static func payouts(
-        for creator: Swift.String,
+        for creator: Licensing.Creator,
         in period: Period,
         of shares: [Licensing.Receipt.Share],
         minus refunds: [Licensing.Receipt.Share] = [],

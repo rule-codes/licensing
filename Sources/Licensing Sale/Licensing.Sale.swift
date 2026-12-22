@@ -107,7 +107,7 @@ extension Licensing.Sale {
     }
 
     public static func statement(
-        for creator: Swift.String,
+        for creator: Licensing.Creator,
         from: Time.Instant,
         until: Time.Instant,
         by pool: Licensing.Pool,
@@ -133,7 +133,7 @@ extension Licensing.Sale {
 
 extension Licensing.Sale {
     public static func payouts(
-        for creator: Swift.String,
+        for creator: Licensing.Creator,
         in period: Licensing.Payout.Period,
         by pool: Licensing.Pool,
         mode: Licensing.Mode = .live,
@@ -149,7 +149,7 @@ extension Licensing.Sale {
     }
 
     public static func refunds(
-        for creator: Swift.String,
+        for creator: Licensing.Creator,
         from: Time.Instant,
         until: Time.Instant,
         by pool: Licensing.Pool,
@@ -166,7 +166,7 @@ extension Licensing.Sale {
     }
 
     public static func pay(
-        _ creator: Swift.String,
+        _ creator: Licensing.Creator,
         to account: Swift.String,
         in period: Licensing.Payout.Period,
         by pool: Licensing.Pool,

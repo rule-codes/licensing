@@ -9,6 +9,9 @@ import Testing
 import Time
 
 @Suite struct `Licensing.Sale Tests` {
+    static let ada = Licensing.Creator(rawValue: "ada")
+    static let grace = Licensing.Creator(rawValue: "grace")
+
     static func at(_ seconds: Int64) -> Time.Instant { Time.Instant(secondsSinceUnixEpoch: seconds) }
 
     static let signed = "signed"
@@ -269,23 +272,23 @@ import Time
         let pool = Licensing.Pool(
             percent: 50,
             packages: [
-                .init(name: "html", weight: 10, creators: ["ada", "grace"]),
-                .init(name: "json", weight: 3, creators: ["ada"]),
+                .init(name: "html", weight: 10, creators: [Self.ada, Self.grace]),
+                .init(name: "json", weight: 3, creators: [Self.ada]),
             ]
         )
         let parts = Licensing.Pool.parts(of: 100_001, over: ["json", "html", "byte", "html"], in: pool)
         #expect(
             parts == [
                 .init(package: "byte", creator: nil, amount: 3_572),
-                .init(package: "html", creator: "ada", amount: 17_857),
-                .init(package: "html", creator: "grace", amount: 17_857),
-                .init(package: "json", creator: "ada", amount: 10_714),
+                .init(package: "html", creator: Self.ada, amount: 17_857),
+                .init(package: "html", creator: Self.grace, amount: 17_857),
+                .init(package: "json", creator: Self.ada, amount: 10_714),
             ]
         )
         #expect(parts.map(\.amount).reduce(0, +) == 50_000)
         #expect(Licensing.Pool.parts(of: 0, over: ["html"], in: pool).isEmpty)
         #expect(Licensing.Pool.parts(of: 100_000, over: [], in: pool).isEmpty)
-        #expect(Licensing.Pool.statement(for: "grace", of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
+        #expect(Licensing.Pool.statement(for: Self.grace, of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
     }
 
     @Test(.timeLimit(.minutes(1))) func `a dependency list is read from Package.resolved and kept with the licence`() async throws {
@@ -318,19 +321,19 @@ import Time
         #expect(counted.map(\.receipt.net) == [500_000, 605_000])
         #expect(counted.map(\.dependencies) == [["html", "json"], []])
 
-        let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: ["ada"]), .init(name: "json", creators: ["grace"])])
-        let lines = try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: pool, mode: .test, in: sale)
-        #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: "ada", amount: 187_500))])
-        #expect(try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: pool, in: sale).isEmpty)
+        let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", weight: 3, creators: [Self.ada]), .init(name: "json", creators: [Self.grace])])
+        let lines = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: pool, mode: .test, in: sale)
+        #expect(lines == [.init(receipt: "in_1", currency: "eur", part: .init(package: "html", creator: Self.ada, amount: 187_500))])
+        #expect(try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: pool, in: sale).isEmpty)
 
         try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"])
         let spread = Licensing.Pool(percent: 50, packages: pool.packages, years: 5)
         let year: Int64 = 365 * 86_400
-        let first = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100), until: Self.at(1_800_000_100 + year), by: spread, mode: .test, in: sale)
+        let first = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(1_800_000_100), until: Self.at(1_800_000_100 + year), by: spread, mode: .test, in: sale)
         #expect(first.map(\.part.amount) == [60_500])
-        let third = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100 + 2 * year), until: Self.at(1_800_000_100 + 3 * year), by: spread, mode: .test, in: sale)
+        let third = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(1_800_000_100 + 2 * year), until: Self.at(1_800_000_100 + 3 * year), by: spread, mode: .test, in: sale)
         #expect(third.map(\.part.amount) == [60_500])
-        let sixth = try await Licensing.Sale.statement(for: "ada", from: Self.at(1_800_000_100 + 5 * year), until: Self.at(1_800_000_100 + 6 * year), by: spread, mode: .test, in: sale)
+        let sixth = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(1_800_000_100 + 5 * year), until: Self.at(1_800_000_100 + 6 * year), by: spread, mode: .test, in: sale)
         #expect(sixth.isEmpty)
     }
 
@@ -351,7 +354,7 @@ import Time
         )
     }
 
-    static let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", creators: ["ada"])])
+    static let pool = Licensing.Pool(percent: 50, packages: [.init(name: "html", creators: [Self.ada])])
 
     @Test(.timeLimit(.minutes(1))) func `a second payout run pays nothing that was already paid`() async throws {
         let sale = try await Self.sale(letters: Letters())
@@ -360,12 +363,16 @@ import Time
         _ = try await sale.receive(Self.delivery("invoice"))
         let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
         let ledger = Ledger()
-        let first = try await Licensing.Sale.pay("ada", to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
-        let second = try await Licensing.Sale.pay("ada", to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        let first = try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        let second = try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: period, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
         #expect(first.map(\.payout.amount) == [250_000])
         #expect(first.map(\.reference) == ["po_1"])
         #expect(second.isEmpty)
         #expect(await ledger.paid.count == 1)
+        let owed = try #require(first.first?.payout)
+        let other = Licensing.Payout(creator: Self.grace, period: owed.period, currency: owed.currency, amount: owed.amount, shares: owed.shares, test: owed.test)
+        #expect(try await sale.grants.settled(payout: owed) == "po_1")
+        #expect(try await sale.grants.settled(payout: other) == nil)
     }
 
     @Test(.timeLimit(.minutes(1))) func `a refund is taken off the next statement and payout of the creator it touched`() async throws {
@@ -377,12 +384,12 @@ import Time
         #expect(try await Licensing.Sale.refund(refund, in: sale))
         #expect(try await Licensing.Sale.refund(refund, in: sale) == false)
         let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
-        let lines = try await Licensing.Sale.refunds(for: "ada", from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale)
+        let lines = try await Licensing.Sale.refunds(for: Self.ada, from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale)
         #expect(lines.map(\.part.amount) == [50_000])
-        #expect(try await Licensing.Sale.refunds(for: "grace", from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).isEmpty)
-        #expect(try await Licensing.Sale.payouts(for: "ada", in: period, by: Self.pool, mode: .test, in: sale).map(\.amount) == [200_000])
+        #expect(try await Licensing.Sale.refunds(for: Self.grace, from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).isEmpty)
+        #expect(try await Licensing.Sale.payouts(for: Self.ada, in: period, by: Self.pool, mode: .test, in: sale).map(\.amount) == [200_000])
         let later = Licensing.Payout.Period(from: period.until, until: Self.at(1_803_000_000))
-        #expect(try await Licensing.Sale.refunds(for: "ada", from: later.from, until: later.until, by: Self.pool, mode: .test, in: sale).isEmpty)
+        #expect(try await Licensing.Sale.refunds(for: Self.ada, from: later.from, until: later.until, by: Self.pool, mode: .test, in: sale).isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func `a processor fee is taken off a receipt before its share is counted`() async throws {
@@ -392,7 +399,7 @@ import Time
         _ = try await sale.receive(Self.delivery("feed"))
         let counted = try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000))
         #expect(counted.map(\.receipt.net) == [490_000])
-        let lines = try await Licensing.Sale.statement(for: "ada", from: Self.at(0), until: Self.at(2_000_000_000), by: Self.pool, mode: .test, in: sale)
+        let lines = try await Licensing.Sale.statement(for: Self.ada, from: Self.at(0), until: Self.at(2_000_000_000), by: Self.pool, mode: .test, in: sale)
         #expect(lines.map(\.part.amount) == [245_000])
     }
 }

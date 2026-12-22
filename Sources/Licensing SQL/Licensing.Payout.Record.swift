@@ -6,7 +6,7 @@ public import Time
 extension Licensing.Payout {
     @Table("payouts")
     public struct Record: SQL::SQL.Table, Swift.Equatable, Swift.Sendable {
-        public let creator: Swift.String
+        public let creator: Licensing.Creator
         @Column(as: Licensing.Seconds.self) public let starts: Time.Instant
         @Column(as: Licensing.Seconds.self) public let ends: Time.Instant
         public let currency: Swift.String
@@ -15,7 +15,7 @@ extension Licensing.Payout {
         public let reference: Swift.String
         @Column(as: Licensing.Seconds.self) public let paid: Time.Instant
 
-        package init(creator: Swift.String, starts: Time.Instant, ends: Time.Instant, currency: Swift.String, test: Swift.Bool, amount: Swift.Int, reference: Swift.String, paid: Time.Instant) {
+        package init(creator: Licensing.Creator, starts: Time.Instant, ends: Time.Instant, currency: Swift.String, test: Swift.Bool, amount: Swift.Int, reference: Swift.String, paid: Time.Instant) {
             self.creator = creator
             self.starts = starts
             self.ends = ends
