@@ -1,69 +1,215 @@
 # licensing
 
-The general part of selling a licence: an offline licence key and checking it, a grant of a commercial licence, a
-subscription per used unit, and the interfaces a payment provider answers. It names no vendor: the answer over a payment
-provider such as Stripe is in the product that sells the licence.
+Software licences: keys, grants, sales and creators' payouts
 
-A purchase yields an **offline licence**: a JSON payload (product, email, edition, purchase, issue date, updates-until
-date) signed with Ed25519. An app checks it against a public key built into it; nothing is asked of a server at launch. A
-licence works forever for builds whose features were released before its updates end, and for every security fix to
-those features, whenever it is released.
+Class: composition.
 
-A build's version (`CFBundleVersion`) says which: `yyyyMMdd` is a feature release on that day, and `yyyyMMdd.yyyyMMdd` a
-security fix to the features of the first day, released on the second (`Licensing.Build`). Sparkle sorts these versions by
-features and then by fix, so a fix to older features never replaces a later feature release.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
-| Target | What it holds |
-|---|---|
-| `Licensing` | The core: the payload (`Licensing.License`), the key a buyer pastes (`Licensing.Key`), signing and checking, build versions; `Configuration` and `Status` (trial, licensed, expired); revocations, updates and payouts; the interfaces `Licensing.Checkout`, `Licensing.Meter`, `Licensing.Grants`, `Licensing.Subscriptions` and `Licensing.Payouts`. |
-| `Licensing Keychain` | An app's key, its trial start and its days of use in the login keychain. |
-| `Licensing SQL`, `Licensing Schema`, `Licensing Store` | A grant (`Licensing.Grant`: a commercial licence someone paid for) as a row, the migrator of the `grants` table, and `Licensing.Grants` over any ISO 9075 database. The same for a subscription per used unit: the tables `subscriptions` and `usage`, and `Licensing.Subscriptions`. `Migrations.lock` holds each migration's hash. |
-| `Licensing Sale` | `Licensing.Sale`: a delivery becomes a recorded grant and one letter, once; an ended subscription ends its grants. A host composes it; the offer (what is sold and for how much) is the host's. `Licensing.Metering`: a subscription per used unit, see below. |
+## Install
 
-Ed25519 comes from ietf-rfc-8032.
+- `.package(url: "https://github.com/rule-codes/licensing", branch: "main")`
+- `.product(name: "Licensing", package: "licensing")`
+- `.product(name: "Licensing Keychain", package: "licensing")`
+- `.product(name: "Licensing Keychain Foundation Integration", package: "licensing")`
+- `.product(name: "Licensing SQL", package: "licensing")`
+- `.product(name: "Licensing Schema", package: "licensing")`
+- `.product(name: "Licensing Store", package: "licensing")`
+- `.product(name: "Licensing Sale", package: "licensing")`
+- `.product(name: "Licensing Acknowledgements", package: "licensing")`
+- `.product(name: "Licensing API", package: "licensing")`
+- `.product(name: "Licensing Remote", package: "licensing")`
 
-A product uses licensing through its core, `Licensing`; an app keeps its own `@Interface` over the keychain and its own
-licence window.
+## Products
 
-## A subscription per used unit
+- `Licensing` (library)
+- `Licensing Keychain` (library)
+- `Licensing Keychain Foundation Integration` (library)
+- `Licensing SQL` (library)
+- `Licensing Schema` (library)
+- `Licensing Store` (library)
+- `Licensing Sale` (library)
+- `Licensing Acknowledgements` (library)
+- `Licensing API` (library)
+- `Licensing Remote` (library)
 
-`Licensing.Metering` (in `Licensing Sale`) sells a service per used unit. An account gives a card once on Stripe's Checkout
-page and gets a subscription on a metered price; the seller reports each closed UTC day's units; Stripe invoices them.
-Licensing knows no unit, no free amount and no price: the host gives the price's id and the name of its meter's events as
-settings, and reports the units an account must pay for.
+## Traits
 
-A host makes one with `Licensing.Metering(subscriptions:meter:price:event:started:ended:)`: the store
-`Licensing.Subscriptions(database)`, an answer of `Licensing.Meter` from the product, and two functions of its own that
-act on a start and on an end. An account is an opaque id the host gives, the `holder`. Each call fails with a `Licensing.Metering.Failure`.
+- `API`
+- `Remote`
 
-| Call | What it does |
-|---|---|
-| `open(holder:paid:left:)` | The address of Stripe's page where the account subscribes to the price. `subscribed` when the account has a running subscription. |
-| `receive(_:)` | Takes one of Stripe's signed deliveries. `checkout.session.completed` of such a session keeps the subscription and calls `started`; `customer.subscription.deleted` keeps its end and calls `ended`. Each is kept first and noted after the host's function returned, so a delivery sent twice acts once (`known`), and a function that threw runs when Stripe sends it again. A start that arrives after its end starts nothing. A delivery of another sale is `ignored`, so a host gives every delivery to this and to `Licensing.Sale`. |
-| `running(holder:)` | The account's running subscription, or nil. |
-| `report(_:at:)` | Reports a `Licensing.Usage` (account, `Licensing.Usage.Day`, units) and answers whether this call sent it. One row is kept for each account and day, with the units first reported; once Stripe took it, a later report of that account and day answers false, whatever its units. `unsubscribed` without a running subscription. |
-| `manage(holder:back:)` | The address of Stripe's billing portal for the customer of the account's newest subscription. |
+## Platforms
 
-Usage goes to Stripe as a billing meter event, not as a usage record: the meter event is in Stripe's API at both versions
-licensing sends, and the usage record left at
-basil (the README of rule-codes/stripe has the sources). The event's `identifier`, and the request's idempotency key, is
-the subscription's id and the day's number, so a report that is repeated because the note after it failed counts once at
-Stripe. Stripe holds an identifier for at least 24 hours only; the row is what holds it for good. The event's time is the
-moment of the report, not a moment in the reported day: Stripe puts no usage on an invoice that is final, so a day
-reported late is billed in the period that runs. Units of zero send nothing. Units used on a subscription's last day,
-after Stripe's last invoice, are not billed.
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
 
-The session and its subscription carry the metadata `sale: licensing-meter`, `holder` and `price`.
+## Interface
 
-## Revocations
+### Licensing
 
-A licence whose purchase was wholly refunded or disputed is revoked. A seller serves the list of those purchases, signed
-with its live key (`Licensing.Revocations`). An app fetches it when `Licensing.Revocations.due` says so (a week after its
-last check), keeps the newest list it verified, and passes it to `Licensing.Status`, which then reads a revoked key as
-`.expired(.revoked)`. An app that cannot fetch keeps the list it has, so an offline Mac keeps working.
+- `Licensing` (enum)
+- `Licensing.Build` (struct)
+- `Licensing.Checkout` (struct)
+- `Licensing.Checkout.Delivery` (struct)
+- `Licensing.Checkout.Event` (enum)
+- `Licensing.Checkout.Event.Paid` (struct)
+- `Licensing.Checkout.Failure` (enum)
+- `Licensing.Checkout.Interface` (protocol)
+- `Licensing.Client` (struct)
+- `Licensing.Client.Failure` (enum)
+- `Licensing.Client.Interface` (protocol)
+- `Licensing.Configuration` (struct)
+- `Licensing.Configuration.Build` (enum)
+- `Licensing.Configuration.Refusal` (enum)
+- `Licensing.Diagnostics` (enum)
+- `Licensing.Diagnostics.Report` (struct)
+- `Licensing.Email` (struct)
+- `Licensing.Failure` (enum)
+- `Licensing.Grant` (struct)
+- `Licensing.Grant.Term` (enum)
+- `Licensing.Grants` (struct)
+- `Licensing.Grants.Interface` (protocol)
+- `Licensing.Key` (struct)
+- `Licensing.Keys` (struct)
+- `Licensing.Keys.Interface` (protocol)
+- `Licensing.Keys.Unavailable` (enum)
+- `Licensing.License` (struct)
+- `Licensing.Meter` (struct)
+- `Licensing.Meter.Event` (enum)
+- `Licensing.Meter.Interface` (protocol)
+- `Licensing.Meter.Reading` (struct)
+- `Licensing.Mode` (enum)
+- `Licensing.Payout` (struct)
+- `Licensing.Payout.Failure` (enum)
+- `Licensing.Payout.Paid` (struct)
+- `Licensing.Payout.Period` (struct)
+- `Licensing.Payouts` (struct)
+- `Licensing.Payouts.Interface` (protocol)
+- `Licensing.Pool` (struct)
+- `Licensing.Pool.Package` (struct)
+- `Licensing.Pool.Part` (struct)
+- `Licensing.Purchase` (struct)
+- `Licensing.Receipt` (struct)
+- `Licensing.Receipt.Counted` (struct)
+- `Licensing.Receipt.Share` (struct)
+- `Licensing.Refund` (struct)
+- `Licensing.Refund.Counted` (struct)
+- `Licensing.Resend` (struct)
+- `Licensing.Revocations` (struct)
+- `Licensing.Scheme` (struct)
+- `Licensing.Status` (enum)
+- `Licensing.Subscription` (struct)
+- `Licensing.Subscription.Offer` (struct)
+- `Licensing.Subscriptions` (struct)
+- `Licensing.Subscriptions.Interface` (protocol)
+- `Licensing.Trial` (struct)
+- `Licensing.Unavailable` (struct)
+- `Licensing.Updates` (enum)
+- `Licensing.Usage` (struct)
+- `Licensing.Usage.Day` (struct)
+- `Licensing.Usage.Report` (struct)
 
-## Updates
+### Licensing_API
 
-A license brings newer builds for a year (`Licensing.Updates`); after that the app keeps working and installs no newer
-feature release. `Licensing.Status.updates(at:)` says which, so the app can say so calmly, and link to
-`Licensing.Configuration.upgrade`.
+- `Licensing.Client.Failure.Refusal` (struct)
+- `Licensing.Client.Failure.Refusal.Body` (typealias)
+- `Licensing.Client.Failure.Refusal.Buffer` (typealias)
+- `Licensing.Client.Failure.Refusal.Failure` (typealias)
+- `Licensing.Client.Failure.Refusal.Input` (typealias)
+- `Licensing.Client.Failure.Refusal.Output` (typealias)
+
+### Licensing_Acknowledgements
+
+- `Licensing.Acknowledgements` (struct)
+- `Licensing.Acknowledgements.Entry` (struct)
+- `Licensing.Acknowledgements.License` (enum)
+- `Licensing.Acknowledgements.Shipped` (struct)
+
+### Licensing_SQL
+
+- `Licensing.Grant.Record` (struct)
+- `Licensing.Payout.Record` (struct)
+- `Licensing.Receipt.Record` (struct)
+- `Licensing.Refund.Record` (struct)
+- `Licensing.Seconds` (typealias)
+- `Licensing.Subscription.Record` (struct)
+- `Licensing.Usage.Record` (struct)
+
+### Licensing_Sale
+
+- `Licensing.Metering` (struct)
+- `Licensing.Metering.Failure` (enum)
+- `Licensing.Metering.Outcome` (enum)
+- `Licensing.Sale` (struct)
+- `Licensing.Sale.Failure` (enum)
+- `Licensing.Sale.Outcome` (enum)
+
+### Licensing_Schema
+
+- `Licensing.Schema` (enum)
+
+## Operations
+
+### `Licensing.Checkout`
+
+- `open(purchase:)`
+- `manage(customer:back:)`
+- `read(delivery:)`
+
+### `Licensing.Client`
+
+- `send(product:report:)`: `POST /diagnostics/{product}`
+- `resend(product:request:)`: `POST /licenses/{product}/resend`
+
+### `Licensing.Grants`
+
+- `record(grant:)`
+- `grant(payment:)`
+- `held(holder:)`
+- `entitled(holder:)`
+- `mailed(payment:moment:)`
+- `depends(payment:dependencies:)`
+- `received(receipt:)`
+- `receipts(from:until:)`
+- `extended(payment:until:)`
+- `lapsing(before:)`
+- `reminded(payment:moment:)`
+- `refunded(refund:)`
+- `refunds(from:until:)`
+- `settled(payout:)`
+- `settle(payout:reference:moment:)`
+- `ended(subscription:moment:)`
+
+### `Licensing.Keys`
+
+- `callAsFunction()`
+- `store(_:)`
+- `trial(_:)`
+- `activated()`
+
+### `Licensing.Meter`
+
+- `open(offer:)`
+- `report(reading:)`
+- `manage(customer:back:)`
+- `read(delivery:)`
+
+### `Licensing.Payouts`
+
+- `open(creator:email:)`
+- `onboard(account:back:again:)`
+- `ready(account:)`
+- `pay(payout:account:)`
+
+### `Licensing.Subscriptions`
+
+- `started(subscription:)`
+- `ended(subscription:)`
+- `opened(id:moment:)`
+- `closed(id:moment:)`
+- `held(holder:)`
+- `kept(report:)`
+- `sent(holder:day:moment:)`
