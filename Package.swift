@@ -93,6 +93,7 @@ let package = Package(
             name: "Licensing Keychain",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Keychain Security", package: "keychain"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Path", package: "path"),

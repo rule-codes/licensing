@@ -2,6 +2,7 @@
 
     import File_System
     import Path
+    public import Cardinal
     public import Keychain_Security
     public import Licensing
     public import Time
@@ -89,7 +90,7 @@
             return min(installed ?? now, now)
         }
 
-        static func used(_ keychain: Self, _ now: Time.Instant, on day: Int64?) -> Int {
+        static func used(_ keychain: Self, _ now: Time.Instant, on day: Int64?) -> Cardinal {
             let file = Self.file(keychain)
             var trial = Licensing.Trial.reconcile([Self.recorded(keychain), Self.read(file)], now: now)
             if let day { trial = trial.using(day) }
@@ -106,8 +107,7 @@
             Self.trial(self, now, installed: installed)
         }
 
-        /// The days of use counted so far, with `day` counted first when it is given.
-        public func used(_ now: Time.Instant, on day: Int64? = nil) -> Int {
+        public func used(_ now: Time.Instant, on day: Int64? = nil) -> Cardinal {
             Self.used(self, now, on: day)
         }
     }
