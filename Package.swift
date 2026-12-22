@@ -67,7 +67,6 @@ let package = Package(
                 .trait(name: "Interface", condition: .when(traits: ["Remote"])),
             ]
         ),
-        .package(url: "https://github.com/rule-codes/package", branch: "main"),
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
     ],
     targets: [
@@ -155,7 +154,6 @@ let package = Package(
             name: "Licensing Acknowledgements",
             dependencies: [
                 .target(name: "Licensing"),
-                .product(name: "Package", package: "package"),
                 .product(name: "Package Manager Model", package: "package-manager"),
             ]
         ),
@@ -168,10 +166,7 @@ let package = Package(
                 .product(name: "HTTP Router", package: "http-router"),
                 .product(name: "HTTP Router Interface", package: "http-router"),
                 .product(name: "HTTP Router JSON", package: "http-router"),
-                .product(name: "HTTP Router Reply", package: "http-router"),
-                .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
-                .product(name: "Interface", package: "interface"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
             ]
         ),
@@ -206,9 +201,7 @@ let package = Package(
         .testTarget(
             name: "Licensing Acknowledgements Tests",
             dependencies: [
-                .target(name: "Licensing Acknowledgements"),
-                .product(name: "Package", package: "package"),
-                .product(name: "Package Manager Model", package: "package-manager"),
+                .target(name: "Licensing Acknowledgements")
             ]
         ),
         .testTarget(
@@ -238,7 +231,6 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "SQLite", package: "sqlite"),
                 .product(name: "SQLite SQL", package: "sqlite"),
-                .product(name: "SQL Migrations", package: "sql"),
             ]
         ),
         .testTarget(
