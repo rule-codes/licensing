@@ -6,6 +6,7 @@ import SQL
 import SQL_Migrations
 import SQL_Test_Support
 import SQLite
+import SQLite_SQL
 import Testing
 
 @Suite struct `Licensing.Schema Tests` {
