@@ -10,7 +10,7 @@
             _ compiled: Licensing.Configuration.Build,
             activated: @escaping @Sendable () async -> Void = {}
         ) -> Self {
-            let keychain = Licensing.Keychain(product: Package.Product.Name(Licensing.Scheme(product, compiled)))
+            let keychain = Licensing.Keychain(product: Package.Product.Name(String(Licensing.Scheme(product, compiled))))
             return Self(
                 { _ throws(Licensing.Keys.Unavailable) in
                     do throws(Keychain_Security::Keychain.Error) {
