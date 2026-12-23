@@ -10,35 +10,34 @@
     import Licensing
     import Licensing_API
     import Licensing_Remote
-    import Synchronization
     import Testing
 
     @Suite struct `Licensing.Client Tests` {
 
-        final class Seen: Sendable {
-            let requests = Mutex<[HTTP.Router.Request]>([])
-            var all: [HTTP.Router.Request] { requests.withLock { $0 } }
+        actor Seen {
+            var all: [HTTP.Router.Request] = []
+            func record(_ request: HTTP.Router.Request) { all.append(request) }
         }
 
-        final class Taken: Sendable {
-            let reports = Mutex<[String]>([])
-            var all: [String] { reports.withLock { $0 } }
+        actor Taken {
+            var all: [String] = []
+            func record(_ report: String) { all.append(report) }
         }
 
         static func server(seen: Seen, taken: Taken) -> Licensing.Client {
             let implementation = Licensing.Client(
                 send: { input throws(Licensing.Client.Failure) in
                     guard input.report.summary != "refuse" else { throw .refused(422) }
-                    taken.reports.withLock { $0.append("\(input.product):\(input.report.summary)") }
+                    await taken.record("\(input.product):\(input.report.summary)")
                 },
                 resend: { input throws(Licensing.Client.Failure) in
                     guard input.request.email.written.contains("@") else { throw .refused(400) }
-                    taken.reports.withLock { $0.append("resend:\(input.product):\(input.request.email)") }
+                    await taken.record("resend:\(input.product):\(input.request.email)")
                 }
             )
             return Licensing.Client(
                 sending: HTTP.Client.answered { request in
-                    seen.requests.withLock { $0.append(request) }
+                    await seen.record(request)
                     return await HTTP.answer(request, with: implementation)
                 }
             )
@@ -53,22 +52,22 @@
             let taken = Taken()
             let report = Licensing.Diagnostics(build: "20261221", system: "macOS 27", summary: "crash", log: "line")
             try await Self.server(seen: seen, taken: taken).send(product: "films", report: report)
-            #expect(seen.all.map(\.method) == [.post])
-            #expect(seen.all.map(\.target.reference) == ["/diagnostics/films"])
+            #expect(await seen.all.map(\.method) == [.post])
+            #expect(await seen.all.map(\.target.reference) == ["/diagnostics/films"])
             #expect(
-                seen.all.map { text($0.content) }
+                await seen.all.map { text($0.content) }
                     == [#"{"build":"20261221","system":"macOS 27","summary":"crash","log":"line"}"#]
             )
-            #expect(taken.all == ["films:crash"])
+            #expect(await taken.all == ["films:crash"])
         }
 
         @Test(.timeLimit(.minutes(1))) func `a resent licence goes out on POST /licenses/product/resend`() async throws {
             let seen = Seen()
             let taken = Taken()
             try await Self.server(seen: seen, taken: taken).resend(product: "films", request: .init(email: .init("a@b.com")))
-            #expect(seen.all.map(\.target.reference) == ["/licenses/films/resend"])
-            #expect(seen.all.map { text($0.content) } == [#"{"email":"a@b.com"}"#])
-            #expect(taken.all == ["resend:films:a@b.com"])
+            #expect(await seen.all.map(\.target.reference) == ["/licenses/films/resend"])
+            #expect(await seen.all.map { text($0.content) } == [#"{"email":"a@b.com"}"#])
+            #expect(await taken.all == ["resend:films:a@b.com"])
         }
 
         @Test(.timeLimit(.minutes(1))) func `a refusal of the server is the failure of the call`() async throws {
