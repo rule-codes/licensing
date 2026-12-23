@@ -43,7 +43,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
-        .package(url: "https://github.com/rule-codes/sql", branch: "main"),
+        .package(url: "https://github.com/rule-codes/sql", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/sqlite", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
@@ -150,7 +150,7 @@ let package = Package(
                 .product(name: "ISO 8601", package: "iso-8601"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
+                .product(name: "SQL Interface", package: "sql"),
                 .product(name: "Time", package: "time"),
             ]
         ),

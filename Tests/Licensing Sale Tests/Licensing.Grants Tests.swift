@@ -10,6 +10,16 @@ import Testing
 import Time
 
 @Suite struct `Licensing.Grants Tests` {
+    static let ada = Licensing.Creator(rawValue: "ada")
+
+    static func receipt(_ id: String) -> Licensing.Receipt {
+        .init(id: id, payment: "a", subscription: nil, amount: 100, tax: 0, currency: .eur, moment: at(200), test: false, intent: "pi_" + id)
+    }
+
+    static func payout() -> Licensing.Payout {
+        .init(creator: ada, period: .init(from: at(0), until: at(100)), currency: .eur, amount: 100, shares: [], test: false)
+    }
+
     static func at(_ seconds: Int64) -> Time.Instant { .init(secondsSinceUnixEpoch: seconds) }
 
     static func grant(_ payment: String, since: Int64, until: Int64? = nil, dependencies: [String] = [], test: Bool = false) -> Licensing.Grant {
@@ -107,6 +117,108 @@ import Time
         let grants = Licensing.Grants(try SQLite.Database())
         await #expect(throws: Licensing.Unavailable.self) {
             try await grants.grant(payment: "a")
+        }
+    }
+
+    @Test func `a licence is recorded once, mailed, extended while free, reminded and ended`() async throws {
+        let grants = try await Self.grants()
+        #expect(try await grants.grant(payment: "a") == nil)
+        let first = Self.grant("a", since: 100, until: 900)
+        #expect(try await grants.record(grant: first) == first)
+        #expect(try await grants.record(grant: Self.grant("a", since: 500)) == first)
+        #expect(try await grants.grant(payment: "a") == first)
+
+        try await grants.mailed(payment: "a", moment: Self.at(150))
+        #expect(try await grants.grant(payment: "a")?.mailed == Self.at(150))
+
+        try await grants.reminded(payment: "a", moment: Self.at(160))
+        #expect(try await grants.grant(payment: "a")?.reminded == Self.at(160))
+        let extended = try await grants.extended(payment: "a", until: Self.at(2_000))
+        #expect(extended?.until == Self.at(2_000))
+        #expect(extended?.reminded == nil)
+        #expect(try await grants.grant(payment: "a")?.until == Self.at(2_000))
+        #expect(try await grants.extended(payment: "none", until: Self.at(2_000)) == nil)
+
+        #expect(try await grants.ended(subscription: "sub_a", moment: Self.at(700)) == 1)
+        #expect(try await grants.grant(payment: "a")?.ended == Self.at(700))
+        #expect(try await grants.ended(subscription: "sub_a", moment: Self.at(800)) == 0)
+    }
+
+    @Test func `a receipt and its refunds are kept once, and divided with their licence`() async throws {
+        let grants = try await Self.grants()
+        _ = try await grants.record(grant: Self.grant("a", since: 100))
+        #expect(try await grants.received(receipt: Self.receipt("r")))
+        #expect(try await grants.received(receipt: Self.receipt("r")) == false)
+        #expect(try await grants.receipts(from: Self.at(0), until: Self.at(1_000)).map(\.divided) == [nil])
+
+        try await grants.depends(payment: "a", dependencies: ["html"], moment: Self.at(400))
+        #expect(try await grants.grant(payment: "a")?.dependencies == ["html"])
+        let divided = try await grants.receipts(from: Self.at(300), until: Self.at(1_000))
+        #expect(divided.map(\.divided) == [Self.at(400)])
+        #expect(divided.map(\.dependencies) == [["html"]])
+
+        #expect(try await grants.returned(intent: "pi_none", total: 10, moment: Self.at(500), test: false) == false)
+        #expect(try await grants.returned(intent: "pi_r", total: 10, moment: Self.at(500), test: true) == false)
+        #expect(try await grants.returned(intent: "pi_r", total: 10, moment: Self.at(500), test: false))
+        #expect(try await grants.returned(intent: "pi_r", total: 10, moment: Self.at(600), test: false) == false)
+        let refunds = try await grants.refunds(from: Self.at(0), until: Self.at(1_000))
+        #expect(refunds.map(\.refund.amount) == [10])
+        #expect(refunds.map(\.divided) == [Self.at(400)])
+        #expect(try await grants.refunded(refund: refunds[0].refund) == false)
+    }
+
+    @Test func `a payout is settled once, and a rhythm is chosen`() async throws {
+        let grants = try await Self.grants()
+        #expect(try await grants.settled(payout: Self.payout()) == nil)
+        try await grants.settle(payout: Self.payout(), reference: "first", moment: Self.at(200))
+        try await grants.settle(payout: Self.payout(), reference: "second", moment: Self.at(300))
+        #expect(try await grants.settled(payout: Self.payout()) == "first")
+
+        #expect(try await grants.schedule(creator: Self.ada) == .init())
+        try await grants.choose(creator: Self.ada, rhythm: .monthly, moment: Self.at(1_800_000_000))
+        #expect(try await grants.schedule(creator: Self.ada) == .init())
+        try await grants.choose(creator: Self.ada, rhythm: .quarterly, moment: Self.at(1_800_000_000))
+        #expect(try await grants.schedule(creator: Self.ada).chosen == .quarterly)
+    }
+
+    @Test func `a rhythm that no calendar holds is refused and nothing is kept`() async throws {
+        let grants = try await Self.grants()
+        try await grants.choose(creator: Self.ada, rhythm: .quarterly, moment: Self.at(1_800_000_000))
+        let held = try await grants.schedule(creator: Self.ada)
+        await #expect(throws: Licensing.Unavailable.self) {
+            try await grants.choose(creator: Self.ada, rhythm: .monthly, moment: Self.at(1 << 60))
+        }
+        #expect(try await grants.schedule(creator: Self.ada) == held)
+    }
+
+    @Test func `every grant operation is unavailable over a database without the schema`() async throws {
+        let grants = Licensing.Grants(try SQLite.Database())
+        let moment = Self.at(100)
+        let grant = Self.grant("a", since: 100)
+        let refund = Licensing.Refund(id: "f", receipt: "r", amount: 1, currency: .eur, moment: moment, test: false)
+        let calls: [@Sendable () async throws -> Void] = [
+            { _ = try await grants.record(grant: grant) },
+            { _ = try await grants.grant(payment: "a") },
+            { _ = try await grants.held(holder: "h") },
+            { _ = try await grants.entitled(holder: "h") },
+            { try await grants.mailed(payment: "a", moment: moment) },
+            { try await grants.depends(payment: "a", dependencies: ["html"], moment: moment) },
+            { _ = try await grants.received(receipt: Self.receipt("r")) },
+            { _ = try await grants.receipts(from: moment, until: moment) },
+            { _ = try await grants.extended(payment: "a", until: moment) },
+            { _ = try await grants.lapsing(before: moment) },
+            { try await grants.reminded(payment: "a", moment: moment) },
+            { _ = try await grants.refunded(refund: refund) },
+            { _ = try await grants.returned(intent: "i", total: 1, moment: moment, test: false) },
+            { _ = try await grants.refunds(from: moment, until: moment) },
+            { _ = try await grants.settled(payout: Self.payout()) },
+            { try await grants.settle(payout: Self.payout(), reference: "x", moment: moment) },
+            { _ = try await grants.schedule(creator: Self.ada) },
+            { try await grants.choose(creator: Self.ada, rhythm: .quarterly, moment: moment) },
+            { _ = try await grants.ended(subscription: "s", moment: moment) },
+        ]
+        for call in calls {
+            await #expect(throws: Licensing.Unavailable.self) { try await call() }
         }
     }
 }
