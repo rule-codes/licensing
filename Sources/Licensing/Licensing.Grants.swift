@@ -24,7 +24,7 @@ extension Licensing {
             func settle(payout: Licensing.Payout, reference: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable)
             func schedule(creator: Licensing.Creator) async throws(Licensing.Unavailable) -> Licensing.Payout.Schedule
             func choose(creator: Licensing.Creator, rhythm: Licensing.Payout.Rhythm, moment: Time.Instant) async throws(Licensing.Unavailable)
-            func ended(subscription: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable) -> Swift.Int
+            func ended(subscription: Swift.String, moment: Time.Instant) async throws(Licensing.Unavailable) -> Cardinal
         }
     }
 }

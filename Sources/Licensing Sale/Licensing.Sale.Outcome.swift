@@ -1,3 +1,4 @@
+public import Cardinal
 public import Licensing
 
 extension Licensing.Sale {
@@ -6,7 +7,7 @@ extension Licensing.Sale {
         case known(Licensing.Grant)
         case received(Swift.Bool)
         case refunded(Swift.Bool)
-        case ended(Swift.Int)
+        case ended(Cardinal)
         case ignored
     }
 }

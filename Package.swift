@@ -147,6 +147,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Licensing"),
                 .target(name: "Licensing SQL"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ISO 8601", package: "iso-8601"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "SQL", package: "sql"),
