@@ -21,3 +21,7 @@ extension Licensing.Payout.Rhythm {
 extension Licensing.Payout.Rhythm: Swift.Comparable {
     public static func < (lhs: Self, rhs: Self) -> Swift.Bool { lhs.months < rhs.months }
 }
+
+extension Licensing.Payout.Rhythm: Swift.CustomStringConvertible {
+    public var description: Swift.String { rawValue }
+}
