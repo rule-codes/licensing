@@ -147,6 +147,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Licensing"),
                 .target(name: "Licensing SQL"),
+                .product(name: "ISO 8601", package: "iso-8601"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
@@ -158,6 +159,7 @@ let package = Package(
             name: "Licensing Sale",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ISO 8601", package: "iso-8601"),
                 .product(name: "Time", package: "time"),
             ]
@@ -246,6 +248,7 @@ let package = Package(
             name: "Licensing Sale Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .target(name: "Licensing SQL"),
                 .target(name: "Licensing Schema"),
                 .target(name: "Licensing Store"),
                 .target(name: "Licensing Sale"),
