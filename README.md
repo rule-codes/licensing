@@ -18,7 +18,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Licensing Sale", package: "licensing")`
 - `.product(name: "Licensing Acknowledgements", package: "licensing")`
 - `.product(name: "Licensing API", package: "licensing")`
-- `.product(name: "Licensing Remote", package: "licensing")`
 
 ## Products
 
@@ -31,12 +30,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Licensing Sale` (library)
 - `Licensing Acknowledgements` (library)
 - `Licensing API` (library)
-- `Licensing Remote` (library)
 
 ## Traits
 
 - `API`
-- `Remote`
 
 ## Platforms
 

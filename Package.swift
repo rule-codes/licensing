@@ -20,11 +20,9 @@ let package = Package(
         .library(name: "Licensing Sale", targets: ["Licensing Sale"]),
         .library(name: "Licensing Acknowledgements", targets: ["Licensing Acknowledgements"]),
         .library(name: "Licensing API", targets: ["Licensing API"]),
-        .library(name: "Licensing Remote", targets: ["Licensing Remote"]),
     ],
     traits: [
-        .trait(name: "API", description: "Licensing API: the route and the reply of each call of Licensing.Client, over http-router"),
-        .trait(name: "Remote", description: "Licensing Remote: Licensing.Client answered through http-client", enabledTraits: ["API"]),
+        .trait(name: "API", description: "Licensing API: the route and the reply of each call of Licensing.Client, over http-router")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-8032", branch: "main"),
@@ -60,14 +58,6 @@ let package = Package(
                 .trait(name: "Interface", condition: .when(traits: ["API"])),
                 .trait(name: "Either", condition: .when(traits: ["API"])),
                 .trait(name: "JSON", condition: .when(traits: ["API"])),
-            ]
-        ),
-        .package(
-            url: "https://github.com/rule-codes/http-client",
-            branch: "main",
-            traits: [
-                .defaults,
-                .trait(name: "Interface", condition: .when(traits: ["Remote"])),
             ]
         ),
         .package(url: "https://github.com/rule-codes/package", branch: "main"),
@@ -184,41 +174,26 @@ let package = Package(
             name: "Licensing API",
             dependencies: [
                 .target(name: "Licensing"),
-                .product(name: "HTTP", package: "http"),
-                .product(name: "HTTP Router", package: "http-router"),
-                .product(name: "HTTP Router Interface", package: "http-router"),
-                .product(name: "HTTP Router JSON", package: "http-router"),
-                .product(name: "Coder", package: "coder"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Package", package: "package"),
-            ]
-        ),
-        // Licensing.Client answered through http-client, so an app on macOS sends over its Foundation transport.
-        .target(
-            name: "Licensing Remote",
-            dependencies: [
-                .target(name: "Licensing"),
-                .target(name: "Licensing API"),
-                .product(name: "HTTP", package: "http", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Remote"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Router JSON", package: "http-router", condition: .when(traits: ["API"])),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["API"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["API"])),
+                .product(name: "Package", package: "package", condition: .when(traits: ["API"])),
             ]
         ),
         .testTarget(
-            name: "Licensing Remote Tests",
+            name: "Licensing API Tests",
             dependencies: [
                 .target(name: "Licensing"),
                 .target(name: "Licensing API"),
-                .target(name: "Licensing Remote"),
-                .product(name: "HTTP", package: "http", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["Remote"])),
-                .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Remote"])),
-                .product(name: "Byte", package: "byte", condition: .when(traits: ["Remote"])),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Remote"])),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Remote"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["API"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["API"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["API"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["API"])),
             ]
         ),
         .testTarget(

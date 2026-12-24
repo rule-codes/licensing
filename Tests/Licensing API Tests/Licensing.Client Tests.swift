@@ -1,15 +1,12 @@
-#if Remote
+#if API
     import Byte
     import HTTP
-    import HTTP_Client
-    import HTTP_Client_Interface
     import HTTP_Router
     import HTTP_Router_Interface
     import IETF_RFC_3986
     import IETF_RFC_9110
     import Licensing
     import Licensing_API
-    import Licensing_Remote
     import Testing
 
     @Suite struct `Licensing.Client Tests` {
@@ -36,7 +33,7 @@
                 }
             )
             return Licensing.Client(
-                sending: HTTP.Client.answered { request in
+                sending: { request in
                     await seen.record(request)
                     return await HTTP.answer(request, with: implementation)
                 }
@@ -81,14 +78,16 @@
         }
 
         @Test(.timeLimit(.minutes(1))) func `a reply that is neither an acknowledgement nor a refusal is unreadable`() async throws {
-            let client = Licensing.Client(sending: HTTP.Client.answered { _ in .init(status: HTTP.Status(302)) })
+            let client = Licensing.Client(sending: { _ in .init(status: HTTP.Status(302)) })
             await #expect(throws: Licensing.Client.Failure.unreadable) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
             }
         }
 
+        struct Offline: Swift.Error {}
+
         @Test(.timeLimit(.minutes(1))) func `an error of the client is the unreachable failure`() async throws {
-            let client = Licensing.Client(sending: HTTP.Client { _ throws(HTTP.Client.Error) in throw .unreachable })
+            let client = Licensing.Client(sending: { _ throws(Offline) in throw Offline() })
             await #expect(throws: Licensing.Client.Failure.unreachable) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
             }
