@@ -1,5 +1,5 @@
 public import IETF_RFC_8259
-import ISO_8601
+import ISO_8601_1
 
 extension IETF.RFC.`8259`.Value {
     public init(_ license: Licensing.License) {

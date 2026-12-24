@@ -1,5 +1,5 @@
 public import ISO_4217
-public import ISO_9075
+public import ISO_9075_2
 public import Licensing
 public import SQL
 
@@ -14,7 +14,7 @@ extension Licensing {
 }
 
 extension Licensing.Currency: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value { output.value.lowercased().parameter }
+    public var parameter: ISO.`9075`.`2`.Value { output.value.lowercased().parameter }
 }
 
 extension Licensing.Currency: SQL.Query.Decodable {

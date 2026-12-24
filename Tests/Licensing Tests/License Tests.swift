@@ -6,7 +6,7 @@ import IETF_RFC_4648
 import IETF_RFC_6531
 import IETF_RFC_8032
 import IETF_RFC_8259
-import ISO_8601
+import ISO_8601_1
 import Licensing
 import Testing
 import Time
@@ -44,7 +44,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     @Test func `an altered key is forged`() throws {
         var key = Licensing.Key(signing: Self.license, with: Self.key)
         var other = Self.license
-        other.until = ISO.`8601`.CalendarDate(extended: "2099-01-01")!
+        other.until = ISO.`8601`.`1`.CalendarDate(extended: "2099-01-01")!
         key.payload = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(other))
         #expect(throws: Licensing.Failure.forged) { try key.license(verifiedWith: Self.key.publicKey, product: "ledger") }
     }
@@ -57,7 +57,7 @@ private let buyer = Licensing.Email("buyer@example.com")
     @Test func `a genuine key for another product or an older window is refused`() throws {
         let key = Licensing.Key(signing: Self.license, with: Self.key)
         #expect(throws: Licensing.Failure.otherProduct("ledger")) { try key.license(verifiedWith: Self.key.publicKey, product: "almanac") }
-        #expect(throws: Licensing.Failure.expired(until: ISO.`8601`.CalendarDate(extended: "2027-10-30")!)) {
+        #expect(throws: Licensing.Failure.expired(until: ISO.`8601`.`1`.CalendarDate(extended: "2027-10-30")!)) {
             try key.license(verifiedWith: Self.key.publicKey, product: "ledger", build: Licensing.Build(version: "20280101")!)
         }
     }
@@ -140,7 +140,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         let key = Licensing.Key(signing: Self.license, with: Self.key).description
         #expect(
             Licensing.Status(configuration, key: key, trialStart: Self.now - .seconds(100 * 86_400), now: Self.now)
-                == .expired(.expired(until: ISO.`8601`.CalendarDate(extended: "2027-10-30")!))
+                == .expired(.expired(until: ISO.`8601`.`1`.CalendarDate(extended: "2027-10-30")!))
         )
     }
 
@@ -192,11 +192,11 @@ private let buyer = Licensing.Email("buyer@example.com")
 
 @Suite struct `Day Tests` {
     @Test func `only exact yyyy-MM-dd days are days`() {
-        #expect(ISO.`8601`.CalendarDate(extended: "2026-10-30") != nil)
-        #expect(ISO.`8601`.CalendarDate(extended: "2028-02-29") != nil)
-        #expect(ISO.`8601`.CalendarDate(extended: "2027-02-29") == nil)
-        #expect(ISO.`8601`.CalendarDate(extended: "2026-1-5") == nil)
-        #expect(ISO.`8601`.CalendarDate(extended: "2026-10-30T00") == nil)
+        #expect(ISO.`8601`.`1`.CalendarDate(extended: "2026-10-30") != nil)
+        #expect(ISO.`8601`.`1`.CalendarDate(extended: "2028-02-29") != nil)
+        #expect(ISO.`8601`.`1`.CalendarDate(extended: "2027-02-29") == nil)
+        #expect(ISO.`8601`.`1`.CalendarDate(extended: "2026-1-5") == nil)
+        #expect(ISO.`8601`.`1`.CalendarDate(extended: "2026-10-30T00") == nil)
     }
 
     @Test func `what is signed stays the payload as it has always been written`() throws {
@@ -245,22 +245,22 @@ private let buyer = Licensing.Email("buyer@example.com")
 @Suite struct `Build Tests` {
     @Test func `a feature release is one day, a security fix its features' day and its own`() {
         let release = Licensing.Build(version: "20261102")
-        #expect(release?.features == ISO.`8601`.CalendarDate(extended: "2026-11-02"))
-        #expect(release?.release == ISO.`8601`.CalendarDate(extended: "2026-11-02"))
+        #expect(release?.features == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-02"))
+        #expect(release?.release == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-02"))
         let fix = Licensing.Build(version: "20261102.20280501")
-        #expect(fix?.features == ISO.`8601`.CalendarDate(extended: "2026-11-02"))
-        #expect(fix?.release == ISO.`8601`.CalendarDate(extended: "2028-05-01"))
+        #expect(fix?.features == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-02"))
+        #expect(fix?.release == ISO.`8601`.`1`.CalendarDate(extended: "2028-05-01"))
     }
 
     @Test func `a later build of the same day counts on after its day, for a feature release and a fix alike`() {
         let rebuild = Licensing.Build(version: "20261103.1")
-        #expect(rebuild?.features == ISO.`8601`.CalendarDate(extended: "2026-11-03"))
-        #expect(rebuild?.release == ISO.`8601`.CalendarDate(extended: "2026-11-03"))
+        #expect(rebuild?.features == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-03"))
+        #expect(rebuild?.release == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-03"))
         #expect(rebuild?.rebuild == 1)
         #expect(Licensing.Build(version: "20261103")?.rebuild == 0)
         let fix = Licensing.Build(version: "20261102.20280501.2")
-        #expect(fix?.features == ISO.`8601`.CalendarDate(extended: "2026-11-02"))
-        #expect(fix?.release == ISO.`8601`.CalendarDate(extended: "2028-05-01"))
+        #expect(fix?.features == ISO.`8601`.`1`.CalendarDate(extended: "2026-11-02"))
+        #expect(fix?.release == ISO.`8601`.`1`.CalendarDate(extended: "2028-05-01"))
         #expect(fix?.rebuild == 2)
     }
 

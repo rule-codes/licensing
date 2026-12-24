@@ -1,10 +1,10 @@
-public import ISO_8601
+public import ISO_8601_1
 public import Time
 
 extension Licensing {
     public struct Build: Hashable, Sendable {
-        public var features: ISO.`8601`.CalendarDate
-        public var release: ISO.`8601`.CalendarDate
+        public var features: ISO.`8601`.`1`.CalendarDate
+        public var release: ISO.`8601`.`1`.CalendarDate
         public var rebuild: Int
 
         // swift-linter:disable:next raw concept
@@ -20,8 +20,8 @@ extension Licensing {
             guard parts.count == 1 || parts.count == 2,
                 let first = parts.first,
                 let last = parts.last,
-                let features = ISO.`8601`.CalendarDate(basic: first),
-                let release = ISO.`8601`.CalendarDate(basic: last),
+                let features = ISO.`8601`.`1`.CalendarDate(basic: first),
+                let release = ISO.`8601`.`1`.CalendarDate(basic: last),
                 features <= release
             else { return nil }
             self.features = features
@@ -30,8 +30,8 @@ extension Licensing {
         }
 
         public init(released instant: Time.Instant) {
-            do throws(ISO.`8601`.DateTime.Error) {
-                features = try ISO.`8601`.DateTime(instant).date
+            do throws(ISO.`8601`.`1`.DateTime.Error) {
+                features = try ISO.`8601`.`1`.DateTime(instant).date
             } catch {
                 preconditionFailure("\(instant) has no four-digit year")
             }

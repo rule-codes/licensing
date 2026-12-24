@@ -1,4 +1,4 @@
-import ISO_8601
+import ISO_8601_1
 import Licensing
 import Testing
 import Time
@@ -13,7 +13,7 @@ import Time
     }
 
     @Test func `updates last through their last day, and have ended the day after`() {
-        let last = ISO.`8601`.CalendarDate(extended: "2027-10-30")!
+        let last = ISO.`8601`.`1`.CalendarDate(extended: "2027-10-30")!
         #expect(Self.license.updates(at: Self.bought) == .until(last))
         #expect(Self.license.updates(at: Self.at(365 * Self.day + Self.day - 1)) == .until(last))
         #expect(Self.license.updates(at: Self.at(366 * Self.day)) == .ended(last))

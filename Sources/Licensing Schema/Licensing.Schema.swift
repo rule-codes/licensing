@@ -1,4 +1,4 @@
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_3
 public import SQL
 import SQL_Macros
 public import SQL_Migrations
@@ -9,9 +9,9 @@ extension Licensing {
 }
 
 extension Licensing.Schema {
-    public static func migrator<Database: ISO.`9075`.Database>() -> SQL.Migrator<Database> {
+    public static func migrator<Database: ISO.`9075`.`3`.Database>() -> SQL.Migrator<Database> {
         var migrator = SQL.Migrator<Database>()
-        migrator.register("Grants") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Grants") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #sql(
                     """
@@ -54,7 +54,7 @@ extension Licensing.Schema {
                 ).query
             )
         }
-        migrator.register("Receipts") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Receipts") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #sql(
                     """
@@ -73,15 +73,15 @@ extension Licensing.Schema {
                 ).query
             )
         }
-        migrator.register("Grant holders") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Grant holders") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "grants" ADD COLUMN "holder" TEXT"#, as: Void.self).query)
             _ = try connection.execute(#sql(#"ALTER TABLE "grants" ADD COLUMN "customer" TEXT"#, as: Void.self).query)
             _ = try connection.execute(#sql(#"CREATE INDEX "grantsByHolder" ON "grants" ("holder")"#, as: Void.self).query)
         }
-        migrator.register("Grant reminders") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Grant reminders") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "grants" ADD COLUMN "reminded" BIGINT"#, as: Void.self).query)
         }
-        migrator.register("Subscriptions") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Subscriptions") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #sql(
                     """
@@ -118,10 +118,10 @@ extension Licensing.Schema {
                 ).query
             )
         }
-        migrator.register("Receipt fees") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Receipt fees") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "fee" BIGINT NOT NULL DEFAULT 0"#, as: Void.self).query)
         }
-        migrator.register("Payouts and refunds") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Payouts and refunds") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #sql(
                     """
@@ -157,11 +157,11 @@ extension Licensing.Schema {
                 ).query
             )
         }
-        migrator.register("Receipt intents") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Receipt intents") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "intent" TEXT"#, as: Void.self).query)
             _ = try connection.execute(#sql(#"CREATE INDEX "receiptsByIntent" ON "receipts" ("intent")"#, as: Void.self).query)
         }
-        migrator.register("Receipt dependencies") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Receipt dependencies") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "dependencies" TEXT"#, as: Void.self).query)
             _ = try connection.execute(#sql(#"ALTER TABLE "receipts" ADD COLUMN "divided" BIGINT"#, as: Void.self).query)
             _ = try connection.execute(
@@ -179,7 +179,7 @@ extension Licensing.Schema {
             )
             _ = try connection.execute(#sql(#"UPDATE "receipts" SET "divided" = "moment" WHERE "dependencies" IS NOT NULL"#, as: Void.self).query)
         }
-        migrator.register("Payment rhythms") { (connection: borrowing Database.Connection) throws(ISO.`9075`.Error) in
+        migrator.register("Payment rhythms") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #sql(
                     """
@@ -197,7 +197,7 @@ extension Licensing.Schema {
         return migrator
     }
 
-    public static func migrate<Database: ISO.`9075`.Database>(_ database: Database) async throws(SQL.Migrator<Database>.Error) {
+    public static func migrate<Database: ISO.`9075`.`3`.Database>(_ database: Database) async throws(SQL.Migrator<Database>.Error) {
         try await migrator().migrate(database)
     }
 }

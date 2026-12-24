@@ -1,18 +1,18 @@
-public import ISO_8601
+public import ISO_8601_1
 public import Time
 
 extension Licensing {
     public enum Updates: Hashable, Sendable {
-        case until(ISO.`8601`.CalendarDate)
-        case ended(ISO.`8601`.CalendarDate)
+        case until(ISO.`8601`.`1`.CalendarDate)
+        case ended(ISO.`8601`.`1`.CalendarDate)
     }
 }
 
 extension Licensing.Updates {
     public init(_ license: Licensing.License, at now: Time.Instant) {
-        let today: ISO.`8601`.CalendarDate
-        do throws(ISO.`8601`.DateTime.Error) {
-            today = try ISO.`8601`.DateTime(now).date
+        let today: ISO.`8601`.`1`.CalendarDate
+        do throws(ISO.`8601`.`1`.DateTime.Error) {
+            today = try ISO.`8601`.`1`.DateTime(now).date
         } catch {
             preconditionFailure("\(now) has no four-digit year")
         }

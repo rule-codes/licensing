@@ -1,4 +1,4 @@
-public import ISO_8601
+public import ISO_8601_1
 public import Package
 
 extension Licensing {
@@ -6,7 +6,7 @@ extension Licensing {
         case malformed
         case forged
         case otherProduct(Package.Product.Name)
-        case expired(until: ISO.`8601`.CalendarDate)
+        case expired(until: ISO.`8601`.`1`.CalendarDate)
         case revoked
     }
 }

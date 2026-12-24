@@ -1,7 +1,7 @@
 import Byte
 public import IETF_RFC_8032
 public import IETF_RFC_8259
-public import ISO_8601
+public import ISO_8601_1
 public import Package
 public import Time
 
@@ -11,16 +11,16 @@ extension Licensing {
         public var email: Licensing.Email
         public var edition: String
         public var purchase: String
-        public var issued: ISO.`8601`.CalendarDate
-        public var until: ISO.`8601`.CalendarDate
+        public var issued: ISO.`8601`.`1`.CalendarDate
+        public var until: ISO.`8601`.`1`.CalendarDate
 
         public init(
             product: Package.Product.Name,
             email: Licensing.Email,
             edition: String,
             purchase: String,
-            issued: ISO.`8601`.CalendarDate,
-            until: ISO.`8601`.CalendarDate
+            issued: ISO.`8601`.`1`.CalendarDate,
+            until: ISO.`8601`.`1`.CalendarDate
         ) {
             self.product = product
             self.email = email
@@ -40,14 +40,14 @@ extension Licensing.License {
         purchase: String,
         at instant: Time.Instant
     ) {
-        let updates: ISO.`8601`.Duration
-        do throws(ISO.`8601`.Duration.Error) {
-            updates = try ISO.`8601`.Duration(months: 12)
+        let updates: ISO.`8601`.`1`.Duration
+        do throws(ISO.`8601`.`1`.Duration.Error) {
+            updates = try ISO.`8601`.`1`.Duration(months: 12)
         } catch {
             preconditionFailure("a whole number of months is a duration")
         }
-        do throws(ISO.`8601`.DateTime.Error) {
-            let issued = try ISO.`8601`.DateTime(instant)
+        do throws(ISO.`8601`.`1`.DateTime.Error) {
+            let issued = try ISO.`8601`.`1`.DateTime(instant)
             let until = try issued.adding(updates)
             self.init(product: product, email: email, edition: edition, purchase: purchase, issued: issued.date, until: until.date)
         } catch {
@@ -98,8 +98,8 @@ extension Licensing.License {
     public init?(_ value: IETF.RFC.`8259`.Value) {
         guard let product = value["product"]?.string, let email = value["email"]?.string,
             let edition = value["edition"]?.string, let purchase = value["purchase"]?.string,
-            let issued = value["issued"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:)),
-            let until = value["updatesUntil"]?.string.flatMap(ISO.`8601`.CalendarDate.init(extended:))
+            let issued = value["issued"]?.string.flatMap(ISO.`8601`.`1`.CalendarDate.init(extended:)),
+            let until = value["updatesUntil"]?.string.flatMap(ISO.`8601`.`1`.CalendarDate.init(extended:))
         else { return nil }
         self.init(product: Package.Product.Name(product), email: Licensing.Email(email), edition: edition, purchase: purchase, issued: issued, until: until)
     }

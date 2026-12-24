@@ -1,5 +1,5 @@
 import Cardinal
-import ISO_8601
+import ISO_8601_1
 public import Licensing
 public import Time
 
@@ -234,7 +234,7 @@ extension Licensing.Sale {
         of moment: Time.Instant,
         in schedule: Licensing.Payout.Schedule
     ) throws(Licensing.Unavailable) -> Time.Instant {
-        do throws(ISO.`8601`.CalendarDate.Error) {
+        do throws(ISO.`8601`.`1`.CalendarDate.Error) {
             return try schedule.period(of: moment).from
         } catch {
             throw Licensing.Unavailable()
@@ -298,7 +298,7 @@ extension Licensing.Sale {
             throw .unavailable
         }
         let held: Licensing.Payout.Period
-        do throws(ISO.`8601`.CalendarDate.Error) {
+        do throws(ISO.`8601`.`1`.CalendarDate.Error) {
             held = try schedule.period(of: period.from)
         } catch {
             throw .unavailable

@@ -1,4 +1,4 @@
-import ISO_9075_Information_Schema
+import ISO_9075_11
 import Licensing
 import Licensing_SQL
 import Licensing_Schema
@@ -71,7 +71,7 @@ extension `Licensing.Schema Tests` {
         )
     }
 
-    static func sorted(_ tables: [ISO.`9075`.Schema.Table]) -> [Table] {
+    static func sorted(_ tables: [ISO.`9075`.`11`.Schema.Table]) -> [Table] {
         sorted(tables.map { Table(name: $0.name, columns: $0.columns.map { Column(name: $0.name, nullable: $0.nullable) }) })
     }
 
