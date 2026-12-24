@@ -62,6 +62,10 @@ private let buyer = Licensing.Email("buyer@example.com")
         }
     }
 
+    @Test func `a key is written as base64url without padding`() {
+        #expect(Licensing.Key(payload: Array("fo".utf8), signature: Array("f".utf8)).description == "Zm8.Zg")
+    }
+
     @Test func `a key pasted in standard base64 reads as the key it was sent as`() throws {
         let sent = Licensing.Key(signing: Self.license, with: Self.key)
         let standard = String(sent.description.map { $0 == "-" ? "+" : $0 == "_" ? "/" : $0 })

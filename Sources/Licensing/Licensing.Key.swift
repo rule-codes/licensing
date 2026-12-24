@@ -49,7 +49,7 @@ extension Licensing.Key {
     }
 
     static func base64url(_ bytes: [UInt8]) -> String {
-        let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(bitPattern:)))
+        let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(bitPattern:)), padding: .omitted)
         return String(decoding: codes.map(\.underlying), as: UTF8.self)
     }
 
