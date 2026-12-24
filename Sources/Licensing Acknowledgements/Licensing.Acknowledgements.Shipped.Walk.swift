@@ -69,6 +69,6 @@ extension Licensing.Acknowledgements.Shipped.Walk {
 
     static func identity(of package: Swift.String, in evaluation: Package.Manifest.Evaluation) -> Package.Dependency.Evaluation.Identity? {
         let name = package.lowercased()
-        return evaluation.dependencies.map(\.identity).first { $0.underlying.lowercased() == name }
+        return evaluation.dependencies.lazy.map(\.identity).first { $0.underlying.lowercased() == name }
     }
 }

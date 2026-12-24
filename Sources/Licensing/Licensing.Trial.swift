@@ -37,12 +37,12 @@ extension Licensing {
 extension Licensing.Trial {
     public static func reconcile(_ records: [String?], now: Time.Instant) -> Self {
         let kept = records.compactMap { $0.flatMap(Self.init(text:)) }.filter { $0.start <= now }
-        guard let start = kept.map(\.start).min() else { return Self(start: now, seen: now) }
+        guard let start = kept.lazy.map(\.start).min() else { return Self(start: now, seen: now) }
         return Self(
             start: start,
-            seen: kept.map(\.seen).reduce(now, max),
-            used: kept.map(\.used).reduce(.zero, max),
-            day: kept.compactMap(\.day).max()
+            seen: kept.lazy.map(\.seen).reduce(now, max),
+            used: kept.lazy.map(\.used).reduce(.zero, max),
+            day: kept.lazy.compactMap(\.day).max()
         )
     }
 
