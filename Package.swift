@@ -20,9 +20,11 @@ let package = Package(
         .library(name: "Licensing Sale", targets: ["Licensing Sale"]),
         .library(name: "Licensing Acknowledgements", targets: ["Licensing Acknowledgements"]),
         .library(name: "Licensing API", targets: ["Licensing API"]),
+        .library(name: "Licensing Shop", targets: ["Licensing Shop"]),
     ],
     traits: [
-        .trait(name: "API", description: "Licensing API: the route and the reply of each call of Licensing.Client, over http-router")
+        .trait(name: "API", description: "Licensing API: the route and the reply of each call of Licensing.Client, over http-router"),
+        .trait(name: "Shop", description: "Licensing Shop: a licence by email for each purchase, with its pages and commands, over mail and http-server"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-8032", branch: "main"),
@@ -65,6 +67,13 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ecma-424", branch: "main"),
         .package(url: "https://github.com/rule-codes/ecma-427", branch: "main"),
         .package(url: "https://github.com/rule-codes/version", branch: "main"),
+        .package(url: "https://github.com/rule-codes/mail", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
+        .package(url: "https://github.com/rule-codes/http-server", branch: "main"),
+        .package(url: "https://github.com/rule-codes/css", branch: "main"),
+        .package(url: "https://github.com/rule-codes/whatwg-url", branch: "main"),
+        .package(url: "https://github.com/rule-codes/html", branch: "main", traits: [.defaults, .trait(name: "CSS", condition: .when(traits: ["Shop"]))]),
+        .package(url: "https://github.com/rule-codes/email-html", branch: "main", traits: [.defaults, .trait(name: "EmailHTMLRendering", condition: .when(traits: ["Shop"]))]),
     ],
     targets: [
         .target(
@@ -181,6 +190,50 @@ let package = Package(
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["API"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["API"])),
                 .product(name: "Package", package: "package", condition: .when(traits: ["API"])),
+            ]
+        ),
+        // A shop that keeps no table: a paid purchase to a licence by email, with the pages and commands around it.
+        .target(
+            name: "Licensing Shop",
+            dependencies: [
+                .target(name: "Licensing"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Shop"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Shop"])),
+                .product(name: "CSS", package: "css", condition: .when(traits: ["Shop"])),
+                .product(name: "Email", package: "email", condition: .when(traits: ["Shop"])),
+                .product(name: "Email HTML Rendering", package: "email-html", condition: .when(traits: ["Shop"])),
+                .product(name: "HTML", package: "html", condition: .when(traits: ["Shop"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Shop"])),
+                .product(name: "HTTP Server", package: "http-server", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 8032", package: "ietf-rfc-8032", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Shop"])),
+                .product(name: "Interface", package: "interface", condition: .when(traits: ["Shop"])),
+                .product(name: "ISO 8601-1", package: "iso-8601-1", condition: .when(traits: ["Shop"])),
+                .product(name: "Mail", package: "mail", condition: .when(traits: ["Shop"])),
+                .product(name: "Package", package: "package", condition: .when(traits: ["Shop"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Shop"])),
+                .product(name: "WHATWG URL Form Encoding", package: "whatwg-url", condition: .when(traits: ["Shop"])),
+            ]
+        ),
+        .testTarget(
+            name: "Licensing Shop Tests",
+            dependencies: [
+                .target(name: "Licensing"),
+                .target(name: "Licensing Shop"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Shop"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Shop"])),
+                .product(name: "Email", package: "email", condition: .when(traits: ["Shop"])),
+                .product(name: "HTML", package: "html", condition: .when(traits: ["Shop"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 8032", package: "ietf-rfc-8032", condition: .when(traits: ["Shop"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Shop"])),
+                .product(name: "ISO 8601-1", package: "iso-8601-1", condition: .when(traits: ["Shop"])),
+                .product(name: "Mail", package: "mail", condition: .when(traits: ["Shop"])),
+                .product(name: "Package", package: "package", condition: .when(traits: ["Shop"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Shop"])),
             ]
         ),
         .testTarget(
