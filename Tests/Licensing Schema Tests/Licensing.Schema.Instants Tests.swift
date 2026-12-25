@@ -44,7 +44,8 @@ extension Licensing.Schema {
                 ended: Self.instant(1_700_000_004),
                 holder: nil,
                 customer: nil,
-                reminded: Self.instant(1_700_000_005)
+                reminded: Self.instant(1_700_000_005),
+                registrant: "registrant"
             )
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try Licensing.Grant.Record.insertion(record).execute(connection)

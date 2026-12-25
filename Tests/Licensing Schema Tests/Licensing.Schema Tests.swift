@@ -21,6 +21,7 @@ import Testing
         "Receipt intents 05d1c63a87b4b20511ba0c2319c15ca0628afe0b6fb845ec29d4389ead9e0883",
         "Receipt dependencies ba66a83a880d37a3aa268fba683f5305161d8de62625285296ce59ad49253a7d",
         "Payment rhythms 444a4ef089bb3fdc22481946eeeed2eaf16f1a6ecb2efcc45fea98abdc624eaa",
+        "Grant registrants d8db50150c5e7ae8713f6d25afa734869ba92ae28000f2dd0d1bb02e9f5f90e4",
     ]
 
     @Test(.timeLimit(.minutes(1))) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {

@@ -194,6 +194,9 @@ extension Licensing.Schema {
                 ).query
             )
         }
+        migrator.register("Grant registrants") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
+            _ = try connection.execute(#sql(#"ALTER TABLE "grants" ADD COLUMN "registrant" TEXT"#, as: Void.self).query)
+        }
         return migrator
     }
 

@@ -27,6 +27,7 @@ extension Licensing.Grant {
         public let holder: Swift.String?
         public let customer: Swift.String?
         @Column(as: Licensing.Seconds?.self) public let reminded: Time.Instant?
+        public let registrant: Swift.String?
 
         package init(
             payment: Swift.String,
@@ -47,9 +48,11 @@ extension Licensing.Grant {
             ended: Time.Instant?,
             holder: Swift.String?,
             customer: Swift.String?,
-            reminded: Time.Instant?
+            reminded: Time.Instant?,
+            registrant: Swift.String?
         ) {
             self.reminded = reminded
+            self.registrant = registrant
             self.holder = holder
             self.customer = customer
             self.payment = payment
@@ -93,7 +96,8 @@ extension Licensing.Grant.Record {
             ended: grant.ended,
             holder: grant.holder,
             customer: grant.customer,
-            reminded: grant.reminded
+            reminded: grant.reminded,
+            registrant: grant.registrant
         )
     }
 
@@ -158,7 +162,8 @@ extension Licensing.Grant {
             mailed: record.mailed,
             ended: record.ended,
             holder: record.holder,
-            customer: record.customer
+            customer: record.customer,
+            registrant: record.registrant
         )
         self.reminded = record.reminded
     }

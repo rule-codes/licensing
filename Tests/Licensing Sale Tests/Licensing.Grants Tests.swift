@@ -108,7 +108,8 @@ import Time
             ended: nil,
             holder: nil,
             customer: nil,
-            reminded: nil
+            reminded: nil,
+            registrant: nil
         )
         #expect(Licensing.Grant(record).term == .once)
     }

@@ -24,6 +24,7 @@ extension Licensing {
         public var reminded: Time.Instant?
         public let holder: Swift.String?
         public let customer: Swift.String?
+        public let registrant: Swift.String?
 
         public init(
             number: Swift.String,
@@ -43,11 +44,13 @@ extension Licensing {
             mailed: Time.Instant? = nil,
             ended: Time.Instant? = nil,
             holder: Swift.String? = nil,
-            customer: Swift.String? = nil
+            customer: Swift.String? = nil,
+            registrant: Swift.String? = nil
         ) {
             self.reminded = nil
             self.holder = holder
             self.customer = customer
+            self.registrant = registrant
             self.number = number
             self.licensee = licensee
             self.email = email
