@@ -414,6 +414,19 @@ import Time
         #expect(lines.map(\.part.amount) == [245_000])
     }
 
+    @Test func `partial refunds of a sale with a fee take back exactly what it credited`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("feed"))
+        for (id, amount, tax, moment) in [("re_1", 100_000, 17_355, 1_800_000_500), ("re_2", 505_000, 87_645, 1_800_000_600)] as [(String, Cardinal, Cardinal, Int64)] {
+            let refund = Licensing.Refund(id: id, receipt: "in_2", amount: amount, tax: tax, currency: .eur, moment: Self.at(moment), test: true)
+            #expect(try await Licensing.Sale.refund(refund, in: sale))
+        }
+        let lines = try await Licensing.Sale.refunds(for: Self.ada, from: Self.at(1_799_000_000), until: Self.at(1_801_000_000), by: Self.pool, mode: .test, in: sale)
+        #expect(lines.reduce(Cardinal.zero) { $0 + $1.part.amount } == 245_000)
+    }
+
     @Test func `a refund event is recorded once, by what it returns beyond what was already returned`() async throws {
         let sale = try await Self.sale(letters: Letters())
         _ = try await sale.receive(Self.delivery("paid"))
@@ -484,12 +497,12 @@ import Time
             try await Licensing.Sale.refunds(for: Self.ada, from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).map(\.part.amount)
         }
         #expect(try await Self.owed(Self.january, in: sale) == [250_000])
-        #expect(try await taken(Self.february) == [302_500])
+        #expect(try await taken(Self.february) == [250_000])
         #expect(try await Self.owed(Self.february, in: sale).isEmpty)
-        #expect(try await taken(Self.march) == [302_500])
+        #expect(try await taken(Self.march) == [250_000])
         #expect(try await Self.owed(Self.march, in: sale).isEmpty)
-        #expect(try await taken(Self.april) == [57_500])
-        #expect(try await Self.owed(Self.april, in: sale) == [192_500])
+        #expect(try await taken(Self.april) == [5_000])
+        #expect(try await Self.owed(Self.april, in: sale) == [245_000])
         #expect(try await taken(Self.may).isEmpty)
     }
 

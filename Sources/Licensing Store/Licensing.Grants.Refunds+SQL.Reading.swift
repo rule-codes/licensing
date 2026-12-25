@@ -13,7 +13,8 @@ extension Licensing.Grants.Refunds: SQL.Reading {
             .map(Licensing.Refund.init)
             .sorted { ($0.moment, $0.id) < ($1.moment, $1.id) }
             .map { refund in
-                Licensing.Refund.Counted(refund: refund, dependencies: held[refund.receipt]?.list ?? [], divided: held[refund.receipt]?.divided)
+                let receipt = held[refund.receipt]
+                return Licensing.Refund.Counted(refund: refund, receipt: receipt.map(Licensing.Receipt.init), dependencies: receipt?.list ?? [], divided: receipt?.divided)
             }
     }
 }

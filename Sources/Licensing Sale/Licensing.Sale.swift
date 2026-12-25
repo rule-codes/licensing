@@ -204,13 +204,16 @@ extension Licensing.Sale {
         mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
+        var returned: [Swift.String: Cardinal] = [:]
         let taken = try await sale.grants.refunds(from: Time.Instant(secondsSinceUnixEpoch: 0), until: until)
             .filter { $0.refund.test == (mode == .test) }
             .flatMap { counted -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] in
-                guard let divided = counted.divided else { return [] }
+                guard let divided = counted.divided, let receipt = counted.receipt else { return [] }
+                let earlier = returned[receipt.id] ?? .zero
+                returned[receipt.id] = earlier + counted.refund.net
                 let moment = Swift.max(counted.refund.moment, divided)
                 guard moment < until else { return [] }
-                return Licensing.Pool.parts(of: counted.refund.net, over: counted.dependencies, in: pool)
+                return receipt.parts(returning: counted.refund.net, after: earlier, over: counted.dependencies, in: pool)
                     .filter { $0.creator == creator }
                     .map { (moment: moment, share: Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: $0)) }
             }

@@ -59,6 +59,29 @@ extension Licensing.Receipt {
 }
 
 extension Licensing.Receipt {
+    public func parts(returning net: Cardinal, after earlier: Cardinal, over dependencies: [Swift.String], in pool: Licensing.Pool) -> [Licensing.Pool.Part] {
+        let whole = Swift.UInt(Swift.Int(clamping: amount.subtract.saturating(tax)))
+        guard whole > 0 else { return [] }
+        let before = Swift.min(Swift.UInt(Swift.Int(clamping: earlier)), whole)
+        let after = Swift.min(Swift.UInt(Swift.Int(clamping: earlier + net)), whole)
+        return credited(over: dependencies, in: pool).compactMap { part in
+            let credit = Swift.UInt(Swift.Int(clamping: part.amount))
+            let back = whole.dividingFullWidth(credit.multipliedFullWidth(by: after)).quotient - whole.dividingFullWidth(credit.multipliedFullWidth(by: before)).quotient
+            guard back > 0 else { return nil }
+            return Licensing.Pool.Part(package: part.package, creator: part.creator, amount: Cardinal(back))
+        }
+    }
+
+    private func credited(over dependencies: [Swift.String], in pool: Licensing.Pool) -> [Licensing.Pool.Part] {
+        entries(in: pool)
+            .lazy
+            .flatMap { Licensing.Pool.parts(of: $0.net, over: dependencies, in: pool) }
+            .reduce(into: [Licensing.Pool.Part]()) { sums, part in
+                guard let index = sums.firstIndex(where: { $0.package == part.package && $0.creator == part.creator }) else { return sums.append(part) }
+                sums[index] = Licensing.Pool.Part(package: part.package, creator: part.creator, amount: sums[index].amount + part.amount)
+            }
+    }
+
     public func refund(returning total: Cardinal, after earlier: [Licensing.Refund], at moment: Time.Instant) -> Licensing.Refund? {
         let returned = earlier.reduce(Cardinal.zero) { $0 + $1.amount }
         let reached = total < amount ? total : amount
