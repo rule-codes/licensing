@@ -6,6 +6,6 @@ public import SQL_Interface
 
 extension Licensing.Subscriptions.Held: SQL.Reading {
     public static func answer(_ asked: Input, _ connection: borrowing some SQL.Connection, in _: Void) throws(ISO.`9075`.`3`.Error) -> [Licensing.Subscription] {
-        try Licensing.Subscription.Record.held(by: asked.holder).fetch.all(connection).map(Licensing.Subscription.init)
+        try Licensing.Subscription.Record.held(by: asked.holder).fetch.all(connection).map(Licensing.Subscription.init(reading:))
     }
 }

@@ -2,8 +2,10 @@
     public import Licensing
     public import Mail
     public import Time
+    import Product_Macro
 
     extension Licensing {
+        @Memberwise
         public struct Shop: Sendable {
             public let catalogue: Catalogue
             public let signers: Signers
@@ -12,25 +14,7 @@
             public let mail: Mail.Sender
             public let log: @Sendable (String) -> Void
             public let now: @Sendable () -> Time.Instant
-            let memory = Memory()
-
-            public init(
-                catalogue: Catalogue,
-                signers: Signers,
-                accounts: [Licensing.Mode: Account],
-                testers: Testers,
-                mail: Mail.Sender,
-                log: @escaping @Sendable (String) -> Void,
-                now: @escaping @Sendable () -> Time.Instant
-            ) {
-                self.catalogue = catalogue
-                self.signers = signers
-                self.accounts = accounts
-                self.testers = testers
-                self.mail = mail
-                self.log = log
-                self.now = now
-            }
+            let memory: Memory = Memory()
         }
     }
 

@@ -1,8 +1,10 @@
 public import Cardinal
 public import ISO_4217
+import Product_Macro
 import Time
 
 extension Licensing {
+    @Memberwise
     public struct Payout: Swift.Sendable, Swift.Equatable {
         public let creator: Licensing.Creator
         public let period: Period
@@ -10,15 +12,6 @@ extension Licensing {
         public let amount: Cardinal
         public let shares: [Licensing.Receipt.Share]
         public let test: Swift.Bool
-
-        public init(creator: Licensing.Creator, period: Period, currency: ISO.`4217`.Code, amount: Cardinal, shares: [Licensing.Receipt.Share], test: Swift.Bool) {
-            self.creator = creator
-            self.period = period
-            self.currency = currency
-            self.amount = amount
-            self.shares = shares
-            self.test = test
-        }
     }
 }
 

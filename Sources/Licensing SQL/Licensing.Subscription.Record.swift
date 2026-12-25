@@ -5,6 +5,7 @@ public import Time
 
 extension Licensing.Subscription {
     @Table("subscriptions")
+    @Mapped(Licensing.Subscription.self)
     public struct Record: SQL::SQL.Table, Swift.Equatable, Swift.Sendable {
         public let id: Swift.String
         public let holder: Swift.String
@@ -41,20 +42,6 @@ extension Licensing.Subscription {
 }
 
 extension Licensing.Subscription.Record {
-    package init(_ subscription: Licensing.Subscription) {
-        self.init(
-            id: subscription.id,
-            holder: subscription.holder,
-            customer: subscription.customer,
-            price: subscription.price,
-            since: subscription.since,
-            test: subscription.test,
-            until: subscription.until,
-            opened: subscription.opened,
-            closed: subscription.closed
-        )
-    }
-
     package static func of(_ id: Swift.String) -> SQL.Where<Self> {
         Self.where { $0.id.eq(id) }
     }
@@ -73,22 +60,6 @@ extension Licensing.Subscription.Record {
 
     package static func closing(_ id: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
         Self.where { $0.id.eq(id) }.update { $0.closed = #bind(Time.Instant?.some(moment)) }
-    }
-}
-
-extension Licensing.Subscription {
-    package init(_ record: Record) {
-        self.init(
-            id: record.id,
-            holder: record.holder,
-            customer: record.customer,
-            price: record.price,
-            since: record.since,
-            test: record.test,
-            until: record.until,
-            opened: record.opened,
-            closed: record.closed
-        )
     }
 }
 

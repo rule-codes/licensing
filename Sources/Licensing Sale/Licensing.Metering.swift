@@ -1,7 +1,9 @@
 public import Licensing
+import Product_Macro
 public import Time
 
 extension Licensing {
+    @Memberwise
     public struct Metering: Swift.Sendable {
         public let subscriptions: Licensing.Subscriptions
         public let meter: Licensing.Meter
@@ -9,22 +11,6 @@ extension Licensing {
         public let event: Swift.String
         public let started: @Sendable (Licensing.Subscription) async throws(Licensing.Unavailable) -> Swift.Void
         public let ended: @Sendable (Licensing.Subscription) async throws(Licensing.Unavailable) -> Swift.Void
-
-        public init(
-            subscriptions: Licensing.Subscriptions,
-            meter: Licensing.Meter,
-            price: Swift.String,
-            event: Swift.String,
-            started: @escaping @Sendable (Licensing.Subscription) async throws(Licensing.Unavailable) -> Swift.Void,
-            ended: @escaping @Sendable (Licensing.Subscription) async throws(Licensing.Unavailable) -> Swift.Void
-        ) {
-            self.subscriptions = subscriptions
-            self.meter = meter
-            self.price = price
-            self.event = event
-            self.started = started
-            self.ended = ended
-        }
     }
 }
 

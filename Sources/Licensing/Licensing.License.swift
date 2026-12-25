@@ -3,9 +3,11 @@ public import IETF_RFC_8032
 public import IETF_RFC_8259
 public import ISO_8601_1
 public import Package
+import Product_Macro
 public import Time
 
 extension Licensing {
+    @Memberwise
     public struct License: Hashable, Sendable {
         public var product: Package.Product.Name
         public var email: Licensing.Email
@@ -13,22 +15,6 @@ extension Licensing {
         public var purchase: String
         public var issued: ISO.`8601`.`1`.CalendarDate
         public var until: ISO.`8601`.`1`.CalendarDate
-
-        public init(
-            product: Package.Product.Name,
-            email: Licensing.Email,
-            edition: String,
-            purchase: String,
-            issued: ISO.`8601`.`1`.CalendarDate,
-            until: ISO.`8601`.`1`.CalendarDate
-        ) {
-            self.product = product
-            self.email = email
-            self.edition = edition
-            self.purchase = purchase
-            self.issued = issued
-            self.until = until
-        }
     }
 }
 

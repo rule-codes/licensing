@@ -62,6 +62,7 @@ let package = Package(
                 .trait(name: "JSON", condition: .when(traits: ["API"])),
             ]
         ),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/package", branch: "main"),
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
         .package(url: "https://github.com/rule-codes/ecma-424", branch: "main"),
@@ -97,6 +98,7 @@ let package = Package(
                 .product(name: "Package", package: "package"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Version", package: "version"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
@@ -165,6 +167,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ISO 8601-1", package: "iso-8601-1"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         // The open-source software a product ships, from its package graph, with the texts it must carry.
@@ -177,6 +180,7 @@ let package = Package(
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Package Manager Model", package: "package-manager"),
                 .product(name: "Version", package: "version"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         // Each call of Licensing.Client as a route over HTTP, and the reply that comes back.
@@ -216,6 +220,7 @@ let package = Package(
                 .product(name: "Package", package: "package", condition: .when(traits: ["Shop"])),
                 .product(name: "Time", package: "time", condition: .when(traits: ["Shop"])),
                 .product(name: "WHATWG URL Form Encoding", package: "whatwg-url", condition: .when(traits: ["Shop"])),
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Shop"])),
             ]
         ),
         .testTarget(

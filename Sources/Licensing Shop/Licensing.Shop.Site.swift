@@ -9,22 +9,16 @@
     public import Licensing
     import Package
     import WHATWG_URL_Form_Encoding
+    import Product_Macro
 
     extension Licensing.Shop {
+        @Memberwise
         public struct Site: Sendable {
             public let catalogue: Catalogue
             public let shop: Licensing.Shop?
             public let frame: Frame
             public let hook: Hook
             public let caller: IETF.RFC.`9110`.Field.Name
-
-            public init(catalogue: Catalogue, shop: Licensing.Shop?, frame: Frame, hook: Hook, caller: IETF.RFC.`9110`.Field.Name) {
-                self.catalogue = catalogue
-                self.shop = shop
-                self.frame = frame
-                self.hook = hook
-                self.caller = caller
-            }
         }
     }
 

@@ -11,7 +11,7 @@ extension Licensing.Subscriptions.Ended: SQL.Writing {
             try Licensing.Subscription.Record.insertion(Licensing.Subscription.Record(subscription)).execute(connection)
             return subscription
         }
-        var kept = Licensing.Subscription(held)
+        var kept = try Licensing.Subscription(reading: held)
         guard kept.until == nil, let until = subscription.until else { return kept }
         try Licensing.Subscription.Record.ending(subscription.id, at: until).execute(connection)
         kept.until = until

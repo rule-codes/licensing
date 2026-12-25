@@ -1,43 +1,21 @@
 public import Cardinal
 public import ISO_4217
+import Product_Macro
 public import Time
 
 extension Licensing {
+    @Memberwise
     public struct Receipt: Swift.Sendable, Swift.Equatable {
         public let id: Swift.String
         public let payment: Swift.String?
         public let subscription: Swift.String?
         public let amount: Cardinal
         public let tax: Cardinal
-        public let fee: Cardinal
+        @Default(0) public let fee: Cardinal
         public let currency: ISO.`4217`.Code
         public let moment: Time.Instant
         public let test: Swift.Bool
-        public let intent: Swift.String?
-
-        public init(
-            id: Swift.String,
-            payment: Swift.String?,
-            subscription: Swift.String?,
-            amount: Cardinal,
-            tax: Cardinal,
-            fee: Cardinal = 0,
-            currency: ISO.`4217`.Code,
-            moment: Time.Instant,
-            test: Swift.Bool,
-            intent: Swift.String? = nil
-        ) {
-            self.id = id
-            self.payment = payment
-            self.subscription = subscription
-            self.amount = amount
-            self.tax = tax
-            self.fee = fee
-            self.currency = currency
-            self.moment = moment
-            self.test = test
-            self.intent = intent
-        }
+        @Default(nil) public let intent: Swift.String?
     }
 }
 
