@@ -1,5 +1,6 @@
 public import ISO_8601_1
 public import Time
+public import Version
 
 extension Licensing {
     public struct Build: Hashable, Sendable {
@@ -7,10 +8,8 @@ extension Licensing {
         public var release: ISO.`8601`.`1`.CalendarDate
         public var rebuild: Int
 
-        // swift-linter:disable:next raw concept
-        // REASON: the text this type is the parser of, Sparkle's `yyyyMMdd` or `yyyyMMdd.yyyyMMdd` form; looked at Version.Semantic, which that form is not.
-        public init?(version: String) {
-            var parts = version.split(separator: ".", omittingEmptySubsequences: false)
+        public init?(version: Version.Opaque) {
+            var parts = version.value.split(separator: ".", omittingEmptySubsequences: false)
             var rebuild = 0
             if parts.count > 1, let last = parts.last, last.utf8.count < 8 {
                 guard let count = Self.count(last) else { return nil }

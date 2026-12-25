@@ -10,6 +10,7 @@ import ISO_8601_1
 import Licensing
 import Testing
 import Time
+import Version
 
 private let buyer = Licensing.Email("buyer@example.com")
 
@@ -277,7 +278,7 @@ private let buyer = Licensing.Email("buyer@example.com")
             "", "1.0", "2026110", "202611020", "20261332", "20260230", "2026-11-02", "2026110a", "２０２６１１０２",
             "20261102.", ".20261102", "20261102.20261101", "20261102.20270101.20280101", "20261102.0", "20261102.01",
             "20261102.12345678", "20261102.1.1", "20261102.20280501.0", "20261102.20280501.", "20261102.-1", "20261102.+1",
-        ] {
+        ] as [Version.Opaque] {
             #expect(Licensing.Build(version: malformed) == nil, "\(malformed)")
         }
     }
@@ -288,10 +289,10 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a later build of the same day sorts after it and before the next day, as Sparkle sorts their versions`() {
-        let versions = ["20270601", "20270110.20280501.1", "20270110.2", "20270110", "20270110.1", "20270110.20280501", "20270110.10"]
+        let versions: [Version.Opaque] = ["20270601", "20270110.20280501.1", "20270110.2", "20270110", "20270110.1", "20270110.20280501", "20270110.10"]
         let builds = versions.compactMap(Licensing.Build.init(version:))
         #expect(builds.count == versions.count)
-        let sorted = ["20270110", "20270110.1", "20270110.2", "20270110.10", "20270110.20280501", "20270110.20280501.1", "20270601"]
+        let sorted: [Version.Opaque] = ["20270110", "20270110.1", "20270110.2", "20270110.10", "20270110.20280501", "20270110.20280501.1", "20270601"]
         #expect(builds.sorted() == sorted.compactMap(Licensing.Build.init(version:)))
     }
 

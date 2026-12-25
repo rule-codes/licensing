@@ -6,6 +6,7 @@
     import Mail
     import Package
     import Testing
+    import Version
 
     @testable import Licensing_Shop
 

@@ -3,6 +3,7 @@ import IETF_RFC_8032
 import Licensing
 import Testing
 import Time
+import Version
 
 @Suite struct `Revocations Tests` {
     static let live = signer(5)

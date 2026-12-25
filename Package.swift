@@ -96,6 +96,7 @@ let package = Package(
                 .product(name: "ISO 4217", package: "iso-4217"),
                 .product(name: "Package", package: "package"),
                 .product(name: "Coder", package: "coder"),
+                .product(name: "Version", package: "version"),
             ]
         ),
         .target(
@@ -234,6 +235,7 @@ let package = Package(
                 .product(name: "Mail", package: "mail", condition: .when(traits: ["Shop"])),
                 .product(name: "Package", package: "package", condition: .when(traits: ["Shop"])),
                 .product(name: "Time", package: "time", condition: .when(traits: ["Shop"])),
+                .product(name: "Version", package: "version", condition: .when(traits: ["Shop"])),
             ]
         ),
         .testTarget(
@@ -306,6 +308,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "Email", package: "email"),
                 .product(name: "IETF RFC 6531", package: "ietf-rfc-6531"),
+                .product(name: "Version", package: "version"),
             ]
         ),
     ],
