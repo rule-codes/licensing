@@ -82,7 +82,7 @@ extension Licensing.Configuration {
     }
 
     static func sandbox(_ uri: IETF.RFC.`3986`.URI) -> Bool {
-        uri.host?.registeredNameValue?.lowercased() == "buy.stripe.com" && uri.path?.firstSegment?.hasPrefix("test_") == true
+        uri.host?.registeredNameValue?.lowercased() == "buy.stripe.com" && uri.path.firstSegment?.hasPrefix("test_") == true
     }
 
     public func license(_ key: Licensing.Key) throws(Licensing.Failure) -> Licensing.License {

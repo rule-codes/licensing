@@ -32,6 +32,6 @@
 
         func thanks(_ purchase: String) -> String { "\(base)/thanks?session_id=\(purchase)" }
 
-        var root: String { base.path.map { "\($0)" } ?? "" }
+        var root: String { "\(base.path)" }
     }
 #endif
