@@ -29,6 +29,15 @@
             #expect(license.issued.extended == "2026-10-30")
         }
 
+        @Test func `resending two products emails one letter that names both, with a key for each`() async throws {
+            let wren = Licensing.Shop.Product(id: "wren", name: "Wren", offers: ["link_wren"])
+            let counter = Counter([.of("cs_test_1", offer: "link_wren"), .of("cs_test_2")])
+            try await counter.shop(others: [wren]).resend(Self.buyer, from: "192.0.2.1")
+            let letter = try #require(counter.sent.first)
+            #expect(letter.subject == "Your licenses: Finch, Wren")
+            #expect(letter.keys.count == 2)
+        }
+
         @Test func `a resend that fails to send can be tried again after a minute`() async throws {
             let counter = Counter([.of("cs_test_1")])
             let shop = counter.shop()

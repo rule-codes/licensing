@@ -3,7 +3,7 @@
     public import Licensing
 
     extension Licensing.Shop.Terms {
-        public struct View: Sendable {
+        public struct View: Hashable, Sendable {
             public let terms: Licensing.Shop.Terms
 
             public init(terms: Licensing.Shop.Terms) {

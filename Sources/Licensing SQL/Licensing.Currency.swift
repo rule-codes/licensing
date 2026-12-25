@@ -4,7 +4,7 @@ public import Licensing
 public import SQL
 
 extension Licensing {
-    public struct Currency: SQL.Query.Representable {
+    public struct Currency: SQL.Query.Representable, Swift.Hashable, Swift.Sendable {
         public var output: ISO.`4217`.Code
 
         public init(output: ISO.`4217`.Code) {

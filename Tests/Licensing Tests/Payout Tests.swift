@@ -20,6 +20,15 @@ import Time
         #expect(try Licensing.Payout.Period(ISO.`8601`.`1`.CalendarDate.Month(year: 2024, month: 2)) == .init(from: Self.at(1_706_745_600), until: Self.at(1_709_251_200)))
     }
 
+    @Test func `a schedule keeps its changes in the order they take effect, however they are given`() {
+        let quarterly = Licensing.Payout.Schedule.Change(rhythm: .quarterly, since: Self.at(1_798_761_600))
+        let yearly = Licensing.Payout.Schedule.Change(rhythm: .yearly, since: Self.at(1_830_297_600))
+        let schedule = Licensing.Payout.Schedule(changes: [yearly, quarterly])
+
+        #expect(schedule.changes == [quarterly, yearly])
+        #expect(schedule.chosen == .yearly)
+    }
+
     @Test func `a creator's shares make one payout per currency, and a currency with nothing pays nothing`() throws {
         let january = try Licensing.Payout.Period(ISO.`8601`.`1`.CalendarDate.Month(year: 2027, month: 1))
         let shares: [Licensing.Receipt.Share] = [

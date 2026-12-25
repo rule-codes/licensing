@@ -75,7 +75,11 @@
             do { return try Email.Address(text) } catch { preconditionFailure("\(text) is an address") }
         }
 
-        static func catalogue(terms: Licensing.Shop.Terms? = nil, upgrade: String? = nil) -> Licensing.Shop.Catalogue {
+        static func catalogue(
+            terms: Licensing.Shop.Terms? = nil,
+            upgrade: String? = nil,
+            others: [Licensing.Shop.Product] = []
+        ) -> Licensing.Shop.Catalogue {
             Licensing.Shop.Catalogue(
                 products: [
                     Licensing.Shop.Product(
@@ -86,7 +90,7 @@
                         upgrade: upgrade.map(uri),
                         terms: terms
                     )
-                ],
+                ] + others,
                 seller: Licensing.Shop.Seller(
                     name: "Seller",
                     imprint: "Seller · No. 1",
@@ -139,10 +143,11 @@
             modes: [Licensing.Mode] = [.live, .test],
             testers: Set<String> = ["@example.com"],
             live: IETF.RFC.`8032`.Ed25519.PrivateKey = Counter.live,
-            terms: Licensing.Shop.Terms? = nil
+            terms: Licensing.Shop.Terms? = nil,
+            others: [Licensing.Shop.Product] = []
         ) -> Licensing.Shop {
             Licensing.Shop(
-                catalogue: Self.catalogue(terms: terms),
+                catalogue: Self.catalogue(terms: terms, others: others),
                 signers: .init(live: live, test: Self.sandbox),
                 accounts: Dictionary(uniqueKeysWithValues: modes.map { ($0, account($0)) }),
                 testers: .init(testers),
