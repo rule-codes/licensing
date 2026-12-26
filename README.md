@@ -88,6 +88,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Licensing.Payout.Invoice.Failure` (enum)
 - `Licensing.Payout.Paid` (struct)
 - `Licensing.Payout.Period` (struct)
+- `Licensing.Payout.Redirection` (struct)
 - `Licensing.Payout.Rhythm` (enum)
 - `Licensing.Payout.Schedule` (struct)
 - `Licensing.Payout.Schedule.Change` (struct)
