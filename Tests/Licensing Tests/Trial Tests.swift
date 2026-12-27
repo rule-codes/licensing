@@ -102,4 +102,13 @@ import Time
             #expect(Licensing.Usage.Day(containing: Time.Instant(secondsSinceUnixEpoch: seconds)).number == day)
         }
     }
+
+    @Test func `the days are counted as before`() {
+        for amount in amounts(Int(Int32.max)) {
+            for seconds in [Int64(amount), -Int64(amount)] {
+                let day = seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
+                #expect(Licensing.Trial.day(Time.Instant(secondsSinceUnixEpoch: seconds), offset: 0) == day)
+            }
+        }
+    }
 }

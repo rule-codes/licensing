@@ -65,4 +65,16 @@ struct `Licensing.Acknowledgements.Shipped Tests` {
         let shipped = Licensing.Acknowledgements.Shipped(products: ["App", "Sparkle"], root: Self.root) { Self.dependencies[$0.underlying] }
         #expect(shipped.missing == ["Sparkle"])
     }
+
+    @Test
+    func `a name that is a target of the package itself is that target, whatever a dependency offers`() {
+        let root = Self.manifest(
+            "app",
+            products: ["App": ["App"]],
+            targets: ["App": (.regular, [.byName("Parsing")]), "Parsing": (.regular, [Self.product("Log", "swift-log")])],
+            packages: ["swift-log", "swift-parsing"]
+        )
+        let shipped = Licensing.Acknowledgements.Shipped(products: ["App"], root: root) { Self.dependencies[$0.underlying] }
+        #expect(shipped.packages == Set(["swift-log", "swift-atomics"].map { Identity(_unchecked: $0) }))
+    }
 }

@@ -78,4 +78,27 @@ import Time
         #expect(try schedule.closed(at: Self.at(1_800_000_000)) == .init(from: Self.at(1_796_083_200), until: Self.at(1_798_761_600)))
         #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try schedule.closed(at: Self.at(-62_167_219_200)) }
     }
+
+    @Test func `a payout's key tells its creator, period, currency and mode`() throws {
+        let share = Licensing.Receipt.Share(receipt: "in_1", currency: .usd, part: .init(package: "html", creator: Self.ada, amount: 5))
+        let period = Licensing.Payout.Period(from: Self.at(1), until: Self.at(2))
+        #expect(try Licensing.Payout.payouts(for: Self.ada, in: period, of: [share]).map(\.key) == ["payout-ada-1-2-usd"])
+        #expect(try Licensing.Payout.payouts(for: Self.ada, in: period, of: [share], mode: .test).map(\.key) == ["payout-ada-1-2-usd-test"])
+    }
+
+    @Test func `a rhythm chosen at the first moment of a period holds from that moment`() throws {
+        let january = Self.at(1_798_761_600)
+        let schedule = Licensing.Payout.Schedule()
+        #expect(try schedule.choosing(.quarterly, at: january, paid: nil) == .init(rhythm: .quarterly, since: Self.at(0)))
+        #expect(try schedule.choosing(.quarterly, at: january, paid: january) == .init(rhythm: .quarterly, since: january))
+        #expect(try schedule.choosing(.quarterly, at: Self.at(1_798_761_601), paid: january) == .init(rhythm: .quarterly, since: Self.at(1_806_537_600)))
+    }
+
+    @Test func `two redirections are one when their account, moment and mode are`() {
+        let live = Licensing.Payout.Redirection(account: "acct_1", moment: Self.at(1), mode: .live)
+        #expect(live == .init(account: "acct_1", moment: Self.at(1), mode: .live))
+        #expect(live != .init(account: "acct_2", moment: Self.at(1), mode: .live))
+        #expect(live != .init(account: "acct_1", moment: Self.at(2), mode: .live))
+        #expect(live != .init(account: "acct_1", moment: Self.at(1), mode: .test))
+    }
 }

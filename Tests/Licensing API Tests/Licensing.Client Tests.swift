@@ -92,5 +92,15 @@
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
             }
         }
+
+    @Test func `only a refusal is written as a reply`() throws {
+        var reply = HTTP.Router.Response(status: HTTP.Status(200))
+        try Licensing.Client.Failure.refusal.serialize(.refused(422), into: &reply)
+        #expect(reply.status == HTTP.Status(422))
+        for failure in [Licensing.Client.Failure.unreachable, .unreadable] {
+            #expect(throws: HTTP.Router.Error.unprintable) { try Licensing.Client.Failure.refusal.serialize(failure, into: &reply) }
+        }
+        #expect(reply.status == HTTP.Status(422))
+    }
     }
 #endif

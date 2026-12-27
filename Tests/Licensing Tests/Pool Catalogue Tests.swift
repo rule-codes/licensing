@@ -47,5 +47,13 @@ extension Licensing.Pool {
             #expect(packages.map(\.creators) == [[Self.coen, grace], [], []])
             #expect(Licensing.Pool.packages(catalogue: "no", credits: []) == nil)
         }
+
+        @Test(arguments: [#"{}"#, #"{"packages":[{"class":"atom"}]}"#, #"{"packages":[{"name":""}]}"#]) func `a catalogue without rows, or with a package without a name, gives no pool`(_ text: String) {
+            #expect(Licensing.Pool.packages(catalogue: text, credits: []) == nil)
+        }
+
+        @Test(arguments: [#"{"pins":[{}]}"#, #"{"pins":[{"identity":""}]}"#, #"{"pins":[{"identity":"a\nb"}]}"#]) func `a pin without a name of one line gives no dependency list`(_ text: String) {
+            #expect(Licensing.Grant.dependencies(resolved: text) == nil)
+        }
     }
 }

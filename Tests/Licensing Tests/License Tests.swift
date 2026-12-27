@@ -64,6 +64,12 @@ private let buyer = Licensing.Email("buyer@example.com")
         }
     }
 
+    @Test func `a signed payload that is no JSON is malformed`() {
+        let payload = Array("{".utf8)
+        let key = Licensing.Key(payload: payload, signature: Self.key.signature(for: payload).rawRepresentation)
+        #expect(throws: Licensing.Failure.malformed) { try key.license(verifiedWith: Self.key.publicKey, product: "ledger") }
+    }
+
     @Test func `a key is written as base64url without padding`() {
         #expect(Licensing.Key(payload: Array("fo".utf8), signature: Array("f".utf8)).description == "Zm8.Zg")
     }
@@ -183,15 +189,21 @@ private let buyer = Licensing.Email("buyer@example.com")
         #expect(String(Licensing.Scheme("ledger", .release)) == "ledger")
     }
 
+    @Test func `an app is allowed while it is licensed or on trial`() {
+        #expect(Licensing.Status.licensed(Self.license).allowed)
+        #expect(Licensing.Status.trial(daysLeft: 0).allowed)
+        #expect(!Licensing.Status.expired(nil).allowed)
+    }
+
     @Test func `the sandbox key can never be the live key`() throws {
         #expect(throws: Licensing.Configuration.Refusal.sandboxKey) { try Self.configuration(.debug, live: Self.sandbox.publicKey) }
     }
 
-    @Test func `a key that is not base64 of 32 bytes is refused`() throws {
-        #expect(throws: Licensing.Configuration.Refusal.key("abc")) {
+    @Test(arguments: ["abc", "YWJj"]) func `a key that is not base64 of 32 bytes is refused`(_ text: String) throws {
+        #expect(throws: Licensing.Configuration.Refusal.key(text)) {
             try Licensing.Configuration(
                 product: "ledger",
-                live: "abc",
+                live: text,
                 sandbox: String(decoding: IETF.RFC.`4648`.Base64.encode(Self.sandbox.publicKey.rawRepresentation.map(Byte.init(bitPattern:)), padding: .included).map(\.underlying), as: UTF8.self),
                 .debug,
                 build: Licensing.Build(version: "20261101")!,

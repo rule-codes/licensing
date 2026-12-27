@@ -148,4 +148,23 @@ struct `Licensing.Acknowledgements Tests` {
         #expect(ECMA.`427`.PURL(checkout: "../path", version: nil) == nil)
         #expect(ECMA.`427`.PURL(checkout: "https://example.com", version: nil) == nil)
     }
+
+    @Test
+    func `a licence that nobody recognizes is named as a failure and written by name, an MIT licence by its identifier`() throws {
+        let notices = Licensing.Acknowledgements(
+            name: "Example",
+            entries: [
+                .init(identity: Self.id("odd"), license: .unrecognized, licenses: ["All rights redirect."]),
+                .init(identity: Self.id("sparkle"), license: .mit, licenses: []),
+            ]
+        )
+        #expect(notices.failures == ["odd's license is not recognized"])
+        #expect(notices.text.contains("== odd — license not recognized\n"))
+        #expect(try notices.bom().components.map(\.licenses) == [[.license(.init(.name("license not recognized")))], [.license(.init(.spdx("MIT")))]])
+    }
+
+    @Test
+    func `a checkout without a name has no package URL`() {
+        #expect(ECMA.`427`.PURL(checkout: "https://github.com/.git", version: nil) == nil)
+    }
 }

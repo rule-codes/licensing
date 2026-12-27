@@ -15,8 +15,8 @@ extension Licensing {
         over whole: Cardinal
     ) throws(Cardinal.Error) -> (share: Cardinal, rest: Cardinal) {
         guard whole > .zero else { throw .overflow }
-        let product = Swift.UInt128(amount.rawValue) &* Swift.UInt128(part.rawValue)
-        let (share, rest) = product.quotientAndRemainder(dividingBy: Swift.UInt128(whole.rawValue))
+        let product = Swift.UInt128(Swift.UInt(amount)) &* Swift.UInt128(Swift.UInt(part))
+        let (share, rest) = product.quotientAndRemainder(dividingBy: Swift.UInt128(Swift.UInt(whole)))
         guard let share = Swift.UInt(exactly: share) else { throw .overflow }
         return (Cardinal(share), Cardinal(Swift.UInt(truncatingIfNeeded: rest)))
     }

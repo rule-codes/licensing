@@ -75,4 +75,12 @@ import Version
     @Test func `a check at the first moment a clock can give is long ago at the last one`() {
         #expect(Licensing.Revocations.due(checked: Time.Instant(secondsSinceUnixEpoch: .min), now: Time.Instant(secondsSinceUnixEpoch: .max)))
     }
+
+    @Test func `a signed text that is no JSON, or names a purchase by anything but text, is malformed`() {
+        for text in ["{", #"{"issued":1,"kind":"revocations","purchases":[1]}"#, #"{"issued":1,"kind":"other","purchases":[]}"#] {
+            let payload = Array(text.utf8)
+            let signed = Licensing.Key(payload: payload, signature: Self.live.signature(for: payload).rawRepresentation).description
+            #expect(throws: Licensing.Failure.malformed) { try Licensing.Revocations(signed, verifiedWith: [Self.live.publicKey]) }
+        }
+    }
 }
