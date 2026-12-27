@@ -1,6 +1,8 @@
 #if API
     import Byte
     import HTTP
+    import HTTP_Client
+    import HTTP_Client_Interface
     import HTTP_Router
     import HTTP_Router_Interface
     import IETF_RFC_3986
@@ -82,6 +84,24 @@
             await #expect(throws: Licensing.Client.Failure.unreadable) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
             }
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `over an HTTP client each call reaches the origin and the server answers it by route`() async throws {
+            let seen = Seen()
+            let taken = Taken()
+            let implementation = Licensing.Client(
+                send: { input throws(Licensing.Client.Failure) in await taken.record("\(input.product):\(input.report.summary)") },
+                resend: { input throws(Licensing.Client.Failure) in await taken.record("resend:\(input.product):\(input.request.email)") }
+            )
+            let transport = HTTP.Client.answered { request in
+                await seen.record(request)
+                return await HTTP.answer(request, with: implementation)
+            }
+            let client = Licensing.Client(over: transport.origin(try IETF.RFC.`3986`.URI("https://rule.codes")))
+            try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "crash"))
+            try await client.resend(product: "films", request: .init(email: .init("a@b.com")))
+            #expect(await seen.all.map(\.target.reference) == ["https://rule.codes/diagnostics/films", "https://rule.codes/licenses/films/resend"])
+            #expect(await taken.all == ["films:crash", "resend:films:a@b.com"])
         }
 
         struct Offline: Swift.Error {}

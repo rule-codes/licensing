@@ -33,6 +33,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Licensing API` (library)
 - `Licensing Shop` (library)
 
+A remote `Licensing.Client` needs no target of its own. With the trait `API`, `Licensing API` gives each call its route, and `Licensing.Client(over:)` builds the client over any transport of http-router. `HTTP Client` of http-client is one, with the trait `Interface`: `Licensing.Client(over: client.origin(address))`. The server answers with `HTTP.answer(request, with: implementation)`.
+
 ## Traits
 
 - `API`

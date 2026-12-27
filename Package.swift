@@ -62,6 +62,11 @@ let package = Package(
                 .trait(name: "JSON", condition: .when(traits: ["API"])),
             ]
         ),
+        .package(
+            url: "https://github.com/rule-codes/http-client",
+            branch: "main",
+            traits: [.defaults, .trait(name: "Interface", condition: .when(traits: ["API"]))]
+        ),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/package", branch: "main"),
         .package(url: "https://github.com/rule-codes/package-manager", branch: "main"),
@@ -249,6 +254,8 @@ let package = Package(
                 .target(name: "Licensing"),
                 .target(name: "Licensing API"),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["API"])),
+                .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["API"])),
                 .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["API"])),
                 .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["API"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["API"])),
