@@ -59,7 +59,7 @@ extension Licensing.Acknowledgements {
         return Swift.String(text.dropLast())
     }
 
-    public var page: Swift.String {
+    public var html: Swift.String {
         var escaped = ""
         escaped.reserveCapacity(text.utf8.count)
         for character in text {
@@ -70,17 +70,21 @@ extension Licensing.Acknowledgements {
             default: escaped.append(character)
             }
         }
-        return """
-            ---
-            title: "\(name): acknowledgements"
-            ---
+        return escaped
+    }
 
-            # \(name): acknowledgements
+    public var page: Swift.String {
+        """
+        ---
+        title: "\(name): acknowledgements"
+        ---
 
-            <pre class="acknowledgements">
-            \(escaped)</pre>
+        # \(name): acknowledgements
 
-            """
+        <pre class="acknowledgements">
+        \(html)</pre>
+
+        """
     }
 }
 

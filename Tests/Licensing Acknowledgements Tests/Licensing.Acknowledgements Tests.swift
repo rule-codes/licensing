@@ -76,6 +76,17 @@ struct `Licensing.Acknowledgements Tests` {
     }
 
     @Test
+    func `the escaped text alone is what the page holds between its tags`() {
+        let notices = Licensing.Acknowledgements(
+            name: "Example",
+            entries: [.init(identity: Self.id("a"), license: .mit, licenses: ["<b>"])]
+        )
+        #expect(notices.html.contains("&lt;b&gt;"))
+        #expect(!notices.html.hasPrefix("---"))
+        #expect(notices.page.contains("<pre class=\"acknowledgements\">\n\(notices.html)</pre>"))
+    }
+
+    @Test
     func `the bill of materials lists each shipped package as a CycloneDX component, with its version and licence`() throws {
         let notices = Licensing.Acknowledgements(
             name: "Ex\"ample",
