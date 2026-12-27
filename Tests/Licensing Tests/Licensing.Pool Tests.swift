@@ -8,7 +8,6 @@ import Testing
     static let shared = Licensing.Pool(percent: 75, packages: [.init(name: "html", creators: [ada, grace])])
     static let names = ["css", "html", "json", "sql"]
 
-    /// The division in `Int` that came before, for the amounts it could hold.
     static func divide(_ amount: Int, by weights: [Int]) -> [Int] {
         let sum = weights.reduce(0, +)
         guard sum > 0 else { return weights }

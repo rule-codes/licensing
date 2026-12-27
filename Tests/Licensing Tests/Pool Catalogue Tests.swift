@@ -48,7 +48,8 @@ extension Licensing.Pool {
             #expect(Licensing.Pool.packages(catalogue: "no", credits: []) == nil)
         }
 
-        @Test(arguments: [#"{}"#, #"{"packages":[{"class":"atom"}]}"#, #"{"packages":[{"name":""}]}"#]) func `a catalogue without rows, or with a package without a name, gives no pool`(_ text: String) {
+        @Test(arguments: [#"{}"#, #"{"packages":[{"class":"atom"}]}"#, #"{"packages":[{"name":""}]}"#]) func `a catalogue without rows, or with a package without a name, gives no pool`(_ text: String)
+        {
             #expect(Licensing.Pool.packages(catalogue: text, credits: []) == nil)
         }
 
