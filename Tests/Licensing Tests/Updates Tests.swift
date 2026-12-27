@@ -18,6 +18,7 @@ import Time
         #expect(Self.license.updates(at: Self.at(365 * Self.day + Self.day - 1)) == .until(last))
         #expect(Self.license.updates(at: Self.at(366 * Self.day)) == .ended(last))
         #expect(Self.license.updates(at: Self.at(366 * Self.day)).ended)
+        #expect(!Self.license.updates(at: Self.bought).ended)
     }
 
     @Test func `only a licensed app has updates to end; the license keeps working after they did`() {

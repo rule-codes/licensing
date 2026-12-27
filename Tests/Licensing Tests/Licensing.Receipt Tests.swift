@@ -135,4 +135,15 @@ import Time
     @Test func `a sale that was all tax credited nothing to take back`() throws {
         #expect(try Self.back(Self.sale(amount: 100, tax: 100, fee: 0), [50], in: Self.shared) == [:])
     }
+
+    @Test func `a refund of a sale over several years takes back each package's part once`() throws {
+        let pool = Licensing.Pool(percent: 100, packages: [.init(name: "html", weight: 3, creators: [Self.ada]), .init(name: "json", creators: [Self.ada])], years: 2)
+        let receipt = Self.sale(amount: 800, fee: 0, payment: "cs_1")
+        #expect(
+            try receipt.parts(returning: 800, after: 0, over: ["html", "json"], in: pool) == [
+                .init(package: "html", creator: Self.ada, amount: 600),
+                .init(package: "json", creator: Self.ada, amount: 200),
+            ]
+        )
+    }
 }

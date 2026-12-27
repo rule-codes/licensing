@@ -77,4 +77,27 @@ struct `Licensing.Acknowledgements.Shipped Tests` {
         let shipped = Licensing.Acknowledgements.Shipped(products: ["App"], root: root) { Self.dependencies[$0.underlying] }
         #expect(shipped.packages == Set(["swift-log", "swift-atomics"].map { Identity(_unchecked: $0) }))
     }
+
+    @Test
+    func `every product taken from one package ships, and its manifest is read once`() {
+        let kit = Self.manifest(
+            "kit",
+            products: ["Red": ["Red"], "Blue": ["Blue"]],
+            targets: ["Red": (.regular, []), "Blue": (.regular, [Self.product("Log", "swift-log")])],
+            packages: ["swift-log"]
+        )
+        let root = Self.manifest(
+            "app",
+            products: ["App": ["App"]],
+            targets: ["App": (.regular, [Self.product("Red", "kit"), Self.product("Blue", "kit")])],
+            packages: ["kit"]
+        )
+        var read: [String] = []
+        let shipped = withoutActuallyEscaping({ (identity: Identity) -> Package.Manifest.Evaluation? in
+            read.append(identity.underlying)
+            return identity.underlying == "kit" ? kit : Self.dependencies[identity.underlying]
+        }) { Licensing.Acknowledgements.Shipped(products: ["App"], root: root, manifest: $0) }
+        #expect(shipped.packages == Set(["kit", "swift-log", "swift-atomics"].map { Identity(_unchecked: $0) }))
+        #expect(read == ["kit", "swift-log", "swift-atomics"])
+    }
 }

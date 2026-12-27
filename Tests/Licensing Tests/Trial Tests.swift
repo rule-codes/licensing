@@ -1,3 +1,4 @@
+import Cardinal
 import Licensing
 import Testing
 import Time
@@ -110,5 +111,21 @@ import Time
                 #expect(Licensing.Trial.day(Time.Instant(secondsSinceUnixEpoch: seconds), offset: 0) == day)
             }
         }
+    }
+
+    @Test func `a record counts at most ten years of days, between 2020 and 2100`() {
+        let now = Time.Instant(secondsSinceUnixEpoch: 4_102_444_800)
+        func used(_ text: String) -> Cardinal { Licensing.Trial.reconcile([text], now: now).used }
+        #expect(used("1600000000 1600000000 3650 20000") == 3_650)
+        #expect(used("1600000000 1600000000 3651 20000") == 0)
+        #expect(used("1600000000 1600000000 1 18263") == 1)
+        #expect(used("1600000000 1600000000 1 18262") == 0)
+        #expect(used("1600000000 1600000000 1 47481") == 1)
+        #expect(used("1600000000 1600000000 1 47482") == 0)
+        func start(_ text: String) -> Time.Instant { Licensing.Trial.reconcile([text], now: now).start }
+        #expect(start("1577836801") == Time.Instant(secondsSinceUnixEpoch: 1_577_836_801))
+        #expect(start("1577836800") == now)
+        #expect(start("4102444799") == Time.Instant(secondsSinceUnixEpoch: 4_102_444_799))
+        #expect(start("1600000001 1600000000") == now)
     }
 }

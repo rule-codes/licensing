@@ -83,4 +83,11 @@ import Version
             #expect(throws: Licensing.Failure.malformed) { try Licensing.Revocations(signed, verifiedWith: [Self.live.publicKey]) }
         }
     }
+
+    @Test func `a check made this moment is not due, and of two lists of one moment the fetched one is kept`() {
+        #expect(!Licensing.Revocations.due(checked: Self.now, now: Self.now))
+        let kept = Licensing.Revocations(issued: Self.now, purchases: ["cs_live_kept"])
+        let fetched = Licensing.Revocations(issued: Self.now, purchases: ["cs_live_fetched"])
+        #expect(Licensing.Revocations.newest(kept, fetched) == fetched)
+    }
 }
