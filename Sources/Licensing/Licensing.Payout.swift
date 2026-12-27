@@ -22,20 +22,22 @@ extension Licensing.Payout {
         of shares: [Licensing.Receipt.Share],
         minus refunds: [Licensing.Receipt.Share] = [],
         mode: Licensing.Mode = .live
-    ) -> [Self] {
+    ) throws(Cardinal.Error) -> [Self] {
         let mine = shares.filter { $0.part.creator == creator }
         let grouped = Swift.Dictionary(grouping: mine, by: \.currency)
         let refunded = Swift.Dictionary(
             grouping: refunds.filter { $0.part.creator == creator },
             by: \.currency
         )
-        return grouped.sorted { $0.key.value < $1.key.value }.compactMap { currency, held in
-            let gross = held.reduce(Cardinal.zero) { $0 + $1.part.amount }
-            let returned = (refunded[currency] ?? []).reduce(Cardinal.zero) { $0 + $1.part.amount }
+        var payouts: [Self] = []
+        for (currency, held) in grouped.sorted(by: { $0.key.value < $1.key.value }) {
+            let gross = try Licensing.sum(held.lazy.map(\.part.amount))
+            let returned = try Licensing.sum((refunded[currency] ?? []).lazy.map(\.part.amount))
             let amount = gross.subtract.saturating(returned)
-            guard amount > .zero else { return nil }
-            return Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test)
+            guard amount > .zero else { continue }
+            payouts.append(Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test))
         }
+        return payouts
     }
 
     public var key: Swift.String {

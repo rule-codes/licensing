@@ -28,7 +28,7 @@ extension Licensing.Pool {
             #expect(parts.map(\.package) == ["always", "apple", "cardinal", "keychain"])
             #expect(parts.map(\.amount) == [467, 1_400, 467, 4_666])
             #expect(parts.map(\.creator) == [Self.coen, Self.coen, nil, Self.coen])
-            #expect(parts.map(\.amount).reduce(0, +) == 7_000)
+            #expect(try parts.map(\.amount).reduce(Cardinal.zero) { try $0.add.exact($1) } == 7_000)
         }
 
         @Test func `a creator recorded more than once counts once, a package without a record has none, and a text that is no catalogue gives no pool`() throws {

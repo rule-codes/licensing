@@ -279,7 +279,7 @@ import Time
         #expect(purchase.company == "Example B.V.")
     }
 
-    @Test func `the pool is the share of a payment, divided by weight and then over creators, and loses no unit`() {
+    @Test func `the pool is the share of a payment, divided by weight and then over creators, and loses no unit`() throws {
         let pool = Licensing.Pool(
             percent: 50,
             packages: [
@@ -296,7 +296,7 @@ import Time
                 .init(package: "json", creator: Self.ada, amount: 10_714),
             ]
         )
-        #expect(parts.map(\.amount).reduce(0, +) == 50_000)
+        #expect(try parts.map(\.amount).reduce(Cardinal.zero) { try $0.add.exact($1) } == 50_000)
         #expect(Licensing.Pool.parts(of: 0, over: ["html"], in: pool).isEmpty)
         #expect(Licensing.Pool.parts(of: 100_000, over: [], in: pool).isEmpty)
         #expect(Licensing.Pool.statement(for: Self.grace, of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
@@ -424,7 +424,22 @@ import Time
             #expect(try await Licensing.Sale.refund(refund, in: sale))
         }
         let lines = try await Licensing.Sale.refunds(for: Self.ada, from: Self.at(1_799_000_000), until: Self.at(1_801_000_000), by: Self.pool, mode: .test, in: sale)
-        #expect(lines.reduce(Cardinal.zero) { $0 + $1.part.amount } == 245_000)
+        #expect(try lines.reduce(Cardinal.zero) { try $0.add.exact($1.part.amount) } == 245_000)
+    }
+
+    @Test func `refunds that add up to more than any amount give no payout and take no further refund`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        for id in ["re_1", "re_2", "re_3"] {
+            let refund = Licensing.Refund(id: id, receipt: "in_1", amount: Cardinal(UInt(Int.max)), tax: 0, currency: .eur, moment: Self.at(1_800_000_500), test: true)
+            #expect(try await Licensing.Sale.refund(refund, in: sale))
+        }
+        let period = Licensing.Payout.Period(from: Self.at(1_799_000_000), until: Self.at(1_801_000_000))
+
+        await #expect(throws: Licensing.Unavailable()) { try await Licensing.Sale.payouts(for: Self.ada, in: period, by: Self.pool, mode: .test, in: sale) }
+        await #expect(throws: Licensing.Unavailable()) { try await sale.grants.returned(intent: "pi_in_1", total: 302_500, moment: Self.at(1_800_000_600), test: true) }
     }
 
     @Test func `a refund event is recorded once, by what it returns beyond what was already returned`() async throws {

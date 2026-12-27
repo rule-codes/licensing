@@ -32,8 +32,8 @@
             var unsent: [String] = []
             for (_, bought) in buyers.sorted(by: { $0.key < $1.key }) {
                 guard let letter = Letter(bought, .reissue, at: shop.now(), in: shop) else { continue }
-                addresses += .one
-                licenses += Cardinal(UInt(bought.count))
+                addresses = addresses.add.saturating(.one)
+                licenses = licenses.add.saturating(Cardinal(UInt(bought.count)))
                 guard letters == .sent else { continue }
                 do throws(Failure) {
                     try await Self.send(letter, from: shop)

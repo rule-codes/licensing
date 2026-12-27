@@ -189,7 +189,11 @@ extension Licensing.Sale {
     ) async throws(Licensing.Unavailable) -> [Licensing.Payout] {
         let shares = try await statement(for: creator, from: period.from, until: period.until, by: pool, mode: mode, in: sale)
         let refunds = try await refunds(for: creator, from: period.from, until: period.until, by: pool, mode: mode, in: sale)
-        return Licensing.Payout.payouts(for: creator, in: period, of: shares, minus: refunds, mode: mode)
+        do throws(Cardinal.Error) {
+            return try Licensing.Payout.payouts(for: creator, in: period, of: shares, minus: refunds, mode: mode)
+        } catch {
+            throw Licensing.Unavailable()
+        }
     }
 
     public static func refund(_ refund: Licensing.Refund, in sale: Self) async throws(Licensing.Unavailable) -> Swift.Bool {
@@ -204,19 +208,14 @@ extension Licensing.Sale {
         mode: Licensing.Mode = .live,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [Licensing.Receipt.Share] {
-        var returned: [Swift.String: Cardinal] = [:]
-        let taken = try await sale.grants.refunds(from: Time.Instant(secondsSinceUnixEpoch: 0), until: until)
+        let counted = try await sale.grants.refunds(from: Time.Instant(secondsSinceUnixEpoch: 0), until: until)
             .filter { $0.refund.test == (mode == .test) }
-            .flatMap { counted -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] in
-                guard let divided = counted.divided, let receipt = counted.receipt else { return [] }
-                let earlier = returned[receipt.id] ?? .zero
-                returned[receipt.id] = earlier + counted.refund.net
-                let moment = Swift.max(counted.refund.moment, divided)
-                guard moment < until else { return [] }
-                return receipt.parts(returning: counted.refund.net, after: earlier, over: counted.dependencies, in: pool)
-                    .filter { $0.creator == creator }
-                    .map { (moment: moment, share: Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: $0)) }
-            }
+        let taken: [(moment: Time.Instant, share: Licensing.Receipt.Share)]
+        do throws(Cardinal.Error) {
+            taken = try Self.taken(from: creator, until: until, by: pool, of: counted)
+        } catch {
+            throw Licensing.Unavailable()
+        }
         let current = taken.filter { $0.moment >= from }.map(\.share)
         let earlier = taken.filter { $0.moment < from }
         guard let first = earlier.lazy.map(\.moment).min() else { return current }
@@ -227,10 +226,36 @@ extension Licensing.Sale {
         for entry in earlier { refunded[try beginning(of: entry.moment, in: schedule), default: []].append(entry.share) }
         var earned: [Time.Instant: [Licensing.Receipt.Share]] = [:]
         for entry in received { earned[try beginning(of: entry.moment, in: schedule), default: []].append(entry.share) }
-        let carried = Swift.Set(refunded.keys).union(earned.keys).sorted().reduce(into: [Licensing.Receipt.Share]()) { carried, period in
-            carried = Licensing.Receipt.Share.outstanding(carried + (refunded[period] ?? []), after: earned[period] ?? [])
+        var carried: [Licensing.Receipt.Share] = []
+        do throws(Cardinal.Error) {
+            for period in Swift.Set(refunded.keys).union(earned.keys).sorted() {
+                carried = try Licensing.Receipt.Share.outstanding(carried + (refunded[period] ?? []), after: earned[period] ?? [])
+            }
+        } catch {
+            throw Licensing.Unavailable()
         }
         return carried + current
+    }
+
+    private static func taken(
+        from creator: Licensing.Creator,
+        until: Time.Instant,
+        by pool: Licensing.Pool,
+        of refunds: [Licensing.Refund.Counted]
+    ) throws(Cardinal.Error) -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] {
+        var returned: [Swift.String: Cardinal] = [:]
+        var taken: [(moment: Time.Instant, share: Licensing.Receipt.Share)] = []
+        for counted in refunds {
+            guard let divided = counted.divided, let receipt = counted.receipt else { continue }
+            let earlier = returned[receipt.id] ?? .zero
+            returned[receipt.id] = try earlier.add.exact(counted.refund.net)
+            let moment = Swift.max(counted.refund.moment, divided)
+            guard moment < until else { continue }
+            for part in try receipt.parts(returning: counted.refund.net, after: earlier, over: counted.dependencies, in: pool) where part.creator == creator {
+                taken.append((moment: moment, share: Licensing.Receipt.Share(receipt: counted.refund.id, currency: counted.refund.currency, part: part)))
+            }
+        }
+        return taken
     }
 
     private static func beginning(

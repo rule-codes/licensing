@@ -73,7 +73,7 @@ extension Licensing.Trial {
     static func using(_ trial: Self, on day: Int64) -> Self {
         guard day > (trial.day ?? .min) else { return trial }
         var trial = trial
-        trial.used += .one
+        trial.used = trial.used.add.saturating(.one)
         trial.day = day
         return trial
     }

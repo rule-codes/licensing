@@ -1,4 +1,4 @@
-import Cardinal
+public import Cardinal
 public import ISO_4217
 
 extension Licensing.Receipt {
@@ -17,9 +17,10 @@ extension Licensing.Receipt {
 }
 
 extension Licensing.Receipt.Share {
-    public static func outstanding(_ refunds: [Self], after shares: [Self]) -> [Self] {
-        var income = shares.reduce(into: [ISO.`4217`.Code: Cardinal]()) { sums, share in
-            sums[share.currency] = (sums[share.currency] ?? .zero) + share.part.amount
+    public static func outstanding(_ refunds: [Self], after shares: [Self]) throws(Cardinal.Error) -> [Self] {
+        var income: [ISO.`4217`.Code: Cardinal] = [:]
+        for share in shares {
+            income[share.currency] = try (income[share.currency] ?? .zero).add.exact(share.part.amount)
         }
         return refunds.compactMap { refund in
             let held = income[refund.currency] ?? .zero

@@ -1,3 +1,4 @@
+import Cardinal
 import ISO_4217
 import ISO_8601_1
 import Licensing
@@ -38,12 +39,22 @@ import Time
             .init(receipt: "in_3", currency: .eur, part: .init(package: "json", creator: Self.grace, amount: 25)),
             .init(receipt: "in_4", currency: .gbp, part: .init(package: "json", creator: Self.ada, amount: 0)),
         ]
-        let payouts = Licensing.Payout.payouts(for: Self.ada, in: january, of: shares, mode: .test)
+        let payouts = try Licensing.Payout.payouts(for: Self.ada, in: january, of: shares, mode: .test)
 
         #expect(payouts.map(\.currency) == [.eur, .usd])
         #expect(payouts.map(\.amount) == [125, 70])
         #expect(payouts[0].shares.map(\.receipt) == ["in_1", "in_3"])
         #expect(payouts[0].key == "payout-ada-1798761600-1801440000-eur-test")
-        #expect(Licensing.Payout.payouts(for: Self.linus, in: january, of: shares, mode: .test).isEmpty)
+        #expect(try Licensing.Payout.payouts(for: Self.linus, in: january, of: shares, mode: .test).isEmpty)
+    }
+
+    @Test func `shares or refunds that add up to more than any amount make no payout`() throws {
+        let january = try Licensing.Payout.Period(ISO.`8601`.`1`.CalendarDate.Month(year: 2027, month: 1))
+        let one = Licensing.Receipt.Share(receipt: "in_1", currency: .eur, part: .init(package: "html", creator: Self.ada, amount: 1))
+        let most = Licensing.Receipt.Share(receipt: "in_2", currency: .eur, part: .init(package: "html", creator: Self.ada, amount: Cardinal(UInt.max)))
+
+        #expect(try Licensing.Payout.payouts(for: Self.ada, in: january, of: [most], minus: [one]).map(\.amount) == [Cardinal(UInt.max - 1)])
+        #expect(throws: Cardinal.Error.overflow) { try Licensing.Payout.payouts(for: Self.ada, in: january, of: [most, one]) }
+        #expect(throws: Cardinal.Error.overflow) { try Licensing.Payout.payouts(for: Self.ada, in: january, of: [one], minus: [most, one]) }
     }
 }
