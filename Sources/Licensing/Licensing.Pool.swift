@@ -40,12 +40,11 @@ extension Licensing.Pool {
 
     static func divide(_ amount: Cardinal, by weights: some Swift.Collection<Cardinal>) throws(Cardinal.Error) -> [Cardinal] {
         let sum = try Licensing.sum(weights)
-        guard sum > .zero else { return Swift.Array(weights) }
         let portions = try weights.enumerated().map { index, weight throws(Cardinal.Error) -> Portion in
             let (share, rest) = try Licensing.portion(of: amount, weight, over: sum)
             return (index, share, rest)
         }
-        let left = amount.subtract.saturating(try Licensing.sum(portions.lazy.map(\.share)))
+        let left = sum > .zero ? amount.subtract.saturating(try Licensing.sum(portions.lazy.map(\.share))) : .zero
         guard let last = portions.sorted(by: leads).prefix(left).last else { return portions.map(\.share) }
         return portions.map { leads(last, $0) ? $0.share : $0.share.add.saturating(.one) }
     }
