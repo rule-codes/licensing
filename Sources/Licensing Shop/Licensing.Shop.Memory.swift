@@ -9,7 +9,7 @@
             private var mailed = Window<String>(most: 3, per: .seconds(86_400))
             private var recent = Window<Bool>(most: 60, per: .seconds(3_600))
             private var lookups = Window<String>(most: 30, per: .seconds(3_600))
-            private var asked: [String: Time.Instant] = [:]
+            private var asked: [String: (moment: Time.Instant, rest: Duration)] = [:]
             private var revocations: (list: Licensing.Revocations, read: Time.Instant)?
         }
     }
@@ -29,13 +29,13 @@
 
     extension Licensing.Shop.Memory {
         func resends(_ address: String, from caller: String, at now: Time.Instant) -> Bool {
-            asked = asked.filter { now - $0.value < .seconds(600) }
+            asked = asked.filter { now - $0.value.moment < $0.value.rest }
             if !caller.isEmpty {
                 guard callers.admits(caller, at: now) else { return false }
                 callers.count(caller, at: now)
             }
             guard asked[address] == nil, mailed.admits(address, at: now), recent.admits(true, at: now) else { return false }
-            asked[address] = now
+            asked[address] = (now, .seconds(600))
             return true
         }
 
@@ -45,7 +45,7 @@
         }
 
         func failed(_ address: String, at now: Time.Instant) {
-            asked[address] = now - .seconds(540)
+            asked[address] = (now, .seconds(60))
         }
     }
 
