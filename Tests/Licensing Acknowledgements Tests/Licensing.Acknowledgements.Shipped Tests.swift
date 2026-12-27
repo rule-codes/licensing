@@ -93,10 +93,10 @@ struct `Licensing.Acknowledgements.Shipped Tests` {
             packages: ["kit"]
         )
         var read: [String] = []
-        let shipped = withoutActuallyEscaping({ (identity: Identity) -> Package.Manifest.Evaluation? in
+        let shipped = Licensing.Acknowledgements.Shipped(products: ["App"], root: root) { identity in
             read.append(identity.underlying)
             return identity.underlying == "kit" ? kit : Self.dependencies[identity.underlying]
-        }) { Licensing.Acknowledgements.Shipped(products: ["App"], root: root, manifest: $0) }
+        }
         #expect(shipped.packages == Set(["kit", "swift-log", "swift-atomics"].map { Identity(_unchecked: $0) }))
         #expect(read == ["kit", "swift-log", "swift-atomics"])
     }

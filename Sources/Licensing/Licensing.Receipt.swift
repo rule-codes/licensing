@@ -40,7 +40,6 @@ extension Licensing.Receipt {
 extension Licensing.Receipt {
     public func parts(returning net: Cardinal, after earlier: Cardinal, over dependencies: [Swift.String], in pool: Licensing.Pool) throws(Cardinal.Error) -> [Licensing.Pool.Part] {
         let whole = amount.subtract.saturating(tax)
-        guard whole > .zero else { return [] }
         let before = Swift.min(earlier, whole)
         let after = Swift.min(try earlier.add.exact(net), whole)
         var parts: [Licensing.Pool.Part] = []
