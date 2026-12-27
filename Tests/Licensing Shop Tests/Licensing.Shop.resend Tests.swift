@@ -105,5 +105,33 @@
             try await shop.resend(Self.buyer, from: "10.0.1.1")
             #expect(counter.sent.count == 4)
         }
+
+        @Test func `an address is mailed up to the 254 characters an address may have, and a longer one is not looked up`() async throws {
+            func address(_ last: Int) -> String {
+                [String(repeating: "a", count: 64) + "@" + String(repeating: "b", count: 63), String(repeating: "c", count: 63), String(repeating: "d", count: last)].joined(separator: ".")
+            }
+            let (longest, over) = (address(61), address(62))
+            #expect(longest.count == 254)
+            let counter = Counter([.of("cs_live_1", longest), .of("cs_live_2", over)])
+            let shop = counter.shop()
+            try await shop.resend(Licensing.Email(longest), from: "192.0.2.1")
+            try await shop.resend(Licensing.Email(over), from: "192.0.2.1")
+            #expect(counter.sent.map { $0.to.map(\.address) } == [[longest]])
+        }
+
+        @Test func `a resend that fails at the first moment a clock can show is tried again a minute later`() async throws {
+            let counter = Counter([.of("cs_test_1", created: Time.Instant(secondsSinceUnixEpoch: 0))])
+            counter.now = Time.Instant(secondsSinceUnixEpoch: .min)
+            let shop = counter.shop()
+            counter.failing = ["buyer@example.com"]
+            await #expect(throws: Licensing.Shop.Failure.mail(.unavailable)) { try await shop.resend(Self.buyer, from: "192.0.2.1") }
+            counter.failing = []
+            counter.advance(59)
+            try await shop.resend(Self.buyer, from: "192.0.2.1")
+            #expect(counter.sent.isEmpty)
+            counter.advance(1)
+            try await shop.resend(Self.buyer, from: "192.0.2.1")
+            #expect(counter.sent.count == 1)
+        }
     }
 #endif

@@ -24,6 +24,7 @@
             #expect(letter.plain.contains("write to help@example.com"))
             #expect(letter.plain.hasSuffix("\n\nSeller · No. 1"))
             #expect(letter.plain.hasPrefix("Thank you for your purchase."))
+            #expect(letter.plain.contains("Finch, bought 2026-10-30, updates until 2027-10-30:"))
             #expect(letter.plain.contains("Download Finch: https://example.com/finch/"))
             #expect(letter.plain.contains("https://example.com/licenses/thanks?session_id=cs_test_1"))
             #expect(letter.plain.contains("Have it sent again at https://example.com/licenses/resend."))
@@ -40,6 +41,7 @@
             let license = try #require(counter.shop().license(for: purchase))
             #expect(license.email.written == "not an address")
             #expect(license.email.address == nil)
+            #expect(counter.log == ["a paid purchase's email address does not parse: license issued to it as written"])
             await #expect(throws: Licensing.Shop.Failure.mail(.unsupported(.to))) { try await counter.shop().deliver("bought cs_live_1", signed: "live") }
         }
 

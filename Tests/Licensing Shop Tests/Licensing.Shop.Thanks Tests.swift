@@ -64,5 +64,14 @@
             counter.advance(2)
             #expect(try await shop.thanks("cs_test_a1", from: "192.0.2.1") == .mailed)
         }
+
+        @Test func `an id of 200 characters is looked up, a longer one is not`() async throws {
+            let longest = "cs_test_" + String(repeating: "x", count: 192)
+            let counter = Counter([.of(longest)])
+            let shop = counter.shop()
+            #expect(try await shop.thanks(longest, from: "192.0.2.1").unlock != nil)
+            #expect(try await shop.thanks(longest + "x", from: "192.0.2.1") == .unknown)
+            #expect(counter.lookups == [longest])
+        }
     }
 #endif

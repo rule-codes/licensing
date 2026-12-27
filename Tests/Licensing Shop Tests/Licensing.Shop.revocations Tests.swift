@@ -19,8 +19,8 @@
         @Test func `the accounts are read at most once an hour, and again after a refund arrives`() async throws {
             let counter = Counter()
             let shop = counter.shop(modes: [.live])
-            _ = try await shop.revocations()
-            _ = try await shop.revocations()
+            let first = try await shop.revocations()
+            #expect(try await shop.revocations() == first)
             #expect(counter.reads == 1)
             counter.refunded = ["cs_live_r"]
             #expect(try await shop.deliver("returned cs_live_r", signed: "live") == .revoked)

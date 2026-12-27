@@ -21,6 +21,7 @@
             #expect(letter.plain.hasPrefix("Here is your license."))
             #expect(!letter.plain.contains("refund"))
             #expect(!letter.plain.contains("thanks?session_id"))
+            #expect(letter.plain.contains("Finch, given 2026-10-30, updates until 2027-10-30:"))
             #expect(letter.html.contains("Given"))
             let license = try Licensing.Key(try #require(letter.keys.first)).license(verifiedWith: Counter.live.publicKey, product: "finch")
             #expect(license.purchase == gift.purchase)

@@ -95,4 +95,19 @@ import Time
         let back = try held.choosing(.monthly, at: Sales.at(Self.may), paid: Sales.at(Self.april))
         #expect(back == .init(rhythm: .monthly, since: Sales.at(1_814_400_000)))
     }
+
+    @Test func `an invoice is recorded from the moment its period ends`() async throws {
+        let sale = try await Self.paying()
+        try await sale.grants.choose(creator: Sales.ada, rhythm: .quarterly, moment: Sales.at(Self.february))
+        let quarter = Licensing.Payout.Period(from: Sales.at(Self.january), until: Sales.at(Self.april))
+        let paid = try await Licensing.Sale.invoiced(Sales.ada, in: quarter, reference: "2027-001", by: Sales.pool, mode: .test, at: Sales.at(Self.april), in: sale)
+        #expect(paid.map(\.payout.amount) == [250_000])
+    }
+
+    @Test func `a rhythm chosen before the last choice began takes its place`() async throws {
+        let sale = try await Self.paying()
+        try await sale.grants.choose(creator: Sales.ada, rhythm: .quarterly, moment: Sales.at(Self.february))
+        try await sale.grants.choose(creator: Sales.ada, rhythm: .yearly, moment: Sales.at(Self.february))
+        #expect(try await sale.grants.schedule(creator: Sales.ada).changes == [.init(rhythm: .yearly, since: Sales.at(0))])
+    }
 }

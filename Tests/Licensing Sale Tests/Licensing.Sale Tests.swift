@@ -553,4 +553,18 @@ import Time
         #expect(try await shares(5) == [60_500, 60_500, 60_500, 60_500, 60_500])
         await #expect(throws: Licensing.Unavailable()) { try await shares(.max) }
     }
+
+    @Test func `a refund that counts from the end of a period belongs to the next one`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: .eur, moment: Self.at(1_800_000_500), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.january.until)
+        func taken(_ period: Licensing.Payout.Period) async throws -> [Cardinal] {
+            try await Licensing.Sale.refunds(for: Self.ada, from: period.from, until: period.until, by: Self.pool, mode: .test, in: sale).map(\.part.amount)
+        }
+        #expect(try await taken(Self.january).isEmpty)
+        #expect(try await taken(Self.february) == [50_000])
+    }
 }
