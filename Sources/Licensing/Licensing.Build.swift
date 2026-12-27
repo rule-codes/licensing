@@ -53,7 +53,7 @@ extension Licensing.Build: CustomStringConvertible {
 extension Licensing.Build {
     static func count(_ digits: Substring) -> Int? {
         guard let first = digits.utf8.first, first != UInt8(ascii: "0"),
-            digits.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) })
+            digits.utf8.allSatisfy({ (0x30...0x39).contains($0) })
         else { return nil }
         return Int(digits)
     }

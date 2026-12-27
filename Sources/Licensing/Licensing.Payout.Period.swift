@@ -23,7 +23,12 @@ extension Licensing.Payout.Period {
 
     public init(_ rhythm: Licensing.Payout.Rhythm, containing moment: Time.Instant) throws(ISO.`8601`.`1`.CalendarDate.Error) {
         let month = try ISO.`8601`.`1`.CalendarDate.Month(ISO.`8601`.`1`.CalendarDate(moment, in: .identity))
-        let first = month.month &- (month.month &- 1) % rhythm.months
+        let first =
+            switch rhythm {
+            case .monthly: month.month
+            case .quarterly: month.month &- (month.month &- 1) % 3
+            case .yearly: 1
+            }
         let last = first &+ rhythm.months
         let next = last > 12 ? (month.year &+ 1, last &- 12) : (month.year, last)
         let from = try ISO.`8601`.`1`.CalendarDate(year: month.year, month: first, day: 1)

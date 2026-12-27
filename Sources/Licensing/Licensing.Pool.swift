@@ -21,14 +21,14 @@ extension Licensing.Pool {
         guard total > .zero, !names.isEmpty else { return [] }
         let known = pool.packages.reduce(into: [Swift.String: Package]()) { $0[$1.name] = $1 }
         let packages = names.map { known[$0] ?? Package(name: $0, creators: []) }
-        let shares = try divide(total, by: packages.map(\.weight))
+        let shares = try divide(total, by: packages.lazy.map(\.weight))
         var parts: [Part] = []
         for (package, share) in zip(packages, shares) where share > .zero {
             if package.creators.isEmpty {
                 parts.append(Part(package: package.name, creator: nil, amount: share))
             } else {
                 let creators = package.creators.sorted()
-                for (creator, amount) in try zip(creators, divide(share, by: creators.map { _ in .one })) where amount > .zero {
+                for (creator, amount) in try zip(creators, divide(share, by: creators.lazy.map { _ in .one })) where amount > .zero {
                     parts.append(Part(package: package.name, creator: creator, amount: amount))
                 }
             }
@@ -36,15 +36,22 @@ extension Licensing.Pool {
         return parts
     }
 
-    static func divide(_ amount: Cardinal, by weights: [Cardinal]) throws(Cardinal.Error) -> [Cardinal] {
+    private typealias Portion = (index: Swift.Int, share: Cardinal, rest: Cardinal)
+
+    static func divide(_ amount: Cardinal, by weights: some Swift.Collection<Cardinal>) throws(Cardinal.Error) -> [Cardinal] {
         let sum = try Licensing.sum(weights)
-        guard sum > .zero else { return weights }
-        var shares = try weights.map { weight throws(Cardinal.Error) in try Licensing.portion(of: amount, weight, over: sum).share }
-        let rests = try weights.map { weight throws(Cardinal.Error) in try Licensing.portion(of: amount, weight, over: sum).rest }
-        let left = amount.subtract.saturating(try Licensing.sum(shares))
-        let order = weights.indices.sorted { (rests[$0], $1) > (rests[$1], $0) }
-        for index in order.prefix(left) { shares[index] = shares[index].add.saturating(.one) }
-        return shares
+        guard sum > .zero else { return Swift.Array(weights) }
+        let portions = try weights.enumerated().map { index, weight throws(Cardinal.Error) -> Portion in
+            let (share, rest) = try Licensing.portion(of: amount, weight, over: sum)
+            return (index, share, rest)
+        }
+        let left = amount.subtract.saturating(try Licensing.sum(portions.lazy.map(\.share)))
+        guard let last = portions.sorted(by: leads).prefix(left).last else { return portions.map(\.share) }
+        return portions.map { leads(last, $0) ? $0.share : $0.share.add.saturating(.one) }
+    }
+
+    private static func leads(_ lhs: Portion, _ rhs: Portion) -> Swift.Bool {
+        (lhs.rest, rhs.index) > (rhs.rest, lhs.index)
     }
 }
 

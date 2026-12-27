@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/Licensing Acknowledgements/Licensing.Acknowledgements.swift text index",
+    "digest": "3b8bbead96f4f7c2-193dfaade7036fd0",
+    "claim": "safe",
+    "reason": "`index` holds only what `index[key] = groups.count` wrote in this same function, on the line before the `append` that puts a group at that number. `groups` is a local that is only appended to, so every number in `index` stays below `groups.count`.",
+    "writer": 10107
+  }
+]
