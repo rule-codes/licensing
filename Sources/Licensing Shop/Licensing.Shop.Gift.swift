@@ -1,4 +1,5 @@
 #if Shop
+    import ISO_8601_1
     public import Licensing
     public import Package
 
@@ -24,7 +25,12 @@
             guard shop.catalogue[product]?.offers.isEmpty == false else { throw .product(product) }
             let written = String(email.written.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
             guard let address = Licensing.Email(written).address else { throw .address(email.written) }
-            let license = Licensing.License(product: product, email: Licensing.Email(address), purchase: purchase, at: shop.now())
+            let license: Licensing.License
+            do throws(ISO.`8601`.`1`.CalendarDate.Error) {
+                license = try Licensing.License(product: product, email: Licensing.Email(address), purchase: purchase, at: shop.now())
+            } catch {
+                throw .unsigned
+            }
             guard let letter = Licensing.Shop.Letter([.init(license: license, mode: .live, thanks: nil)], .gift, in: shop) else { throw .unsigned }
             self.init(product: product, purchase: purchase, letter: letter)
         }

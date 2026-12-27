@@ -9,7 +9,7 @@ extension Licensing.Usage {
         }
 
         public init(containing instant: Time.Instant) {
-            self.number = Swift.Int((Swift.Double(instant.seconds) / 86_400).rounded(.down))
+            self.number = Swift.Int(Licensing.Trial.day(instant, offset: 0))
         }
     }
 }

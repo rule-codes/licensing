@@ -158,20 +158,25 @@ extension Licensing.Sale {
         mode: Licensing.Mode,
         in sale: Self
     ) async throws(Licensing.Unavailable) -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] {
-        let reach = Swift.Int64(Swift.max(pool.span - 1, 0) * 365 * 86_400)
-        return try await sale.grants.receipts(from: Time.Instant(secondsSinceUnixEpoch: from.seconds - reach), until: until)
-            .filter { $0.receipt.test == (mode == .test) }
-            .flatMap { counted -> [(moment: Time.Instant, share: Licensing.Receipt.Share)] in
-                guard let divided = counted.divided else { return [] }
-                return counted.receipt.entries(in: pool)
-                    .map { (moment: Swift.max($0.moment, divided), net: $0.net) }
-                    .filter { $0.moment >= from && $0.moment < until }
-                    .flatMap { entry in
-                        Licensing.Pool.parts(of: entry.net, over: counted.dependencies, in: pool)
-                            .filter { $0.creator == creator }
-                            .map { (moment: entry.moment, share: Licensing.Receipt.Share(receipt: counted.receipt.id, currency: counted.receipt.currency, part: $0)) }
+        let reach = Swift.Int128(Swift.max(pool.span, 1) &- 1) &* Swift.Int128(Licensing.Pool.year)
+        let earliest = Time.Instant(secondsSinceUnixEpoch: Swift.Int64(clamping: Swift.Int128(from.seconds) &- reach))
+        let receipts = try await sale.grants.receipts(from: earliest, until: until)
+        do throws(Cardinal.Error) {
+            var income: [(moment: Time.Instant, share: Licensing.Receipt.Share)] = []
+            for counted in receipts where counted.receipt.test == (mode == .test) {
+                guard let divided = counted.divided else { continue }
+                for entry in try counted.receipt.entries(in: pool) {
+                    let moment = Swift.max(entry.moment, divided)
+                    guard moment >= from, moment < until else { continue }
+                    for part in try Licensing.Pool.parts(of: entry.net, over: counted.dependencies, in: pool) where part.creator == creator {
+                        income.append((moment: moment, share: Licensing.Receipt.Share(receipt: counted.receipt.id, currency: counted.receipt.currency, part: part)))
                     }
+                }
             }
+            return income
+        } catch {
+            throw Licensing.Unavailable()
+        }
     }
 
     public func receive(_ delivery: Licensing.Checkout.Delivery) async throws(Failure) -> Outcome {

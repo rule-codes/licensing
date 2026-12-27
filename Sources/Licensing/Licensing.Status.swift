@@ -17,8 +17,8 @@ extension Licensing.Status {
         now: Time.Instant,
         revocations: Licensing.Revocations? = nil
     ) {
-        let seconds = now.seconds - trialStart.seconds
-        let elapsed = Int(max(0, min(seconds, 3_650 * 86_400)) / 86_400)
+        let days = (Int128(now.seconds) &- Int128(trialStart.seconds)) / 86_400
+        let elapsed = Int(clamping: max(0, min(days, 3_650)))
         self = Self.status(configuration, key: key, elapsed: elapsed, revocations: revocations)
     }
 
@@ -28,7 +28,7 @@ extension Licensing.Status {
         used: Cardinal,
         revocations: Licensing.Revocations? = nil
     ) {
-        self = Self.status(configuration, key: key, elapsed: max(0, min(Int(bitPattern: used), 3_650) - 1), revocations: revocations)
+        self = Self.status(configuration, key: key, elapsed: Int(clamping: min(used, 3_650).subtract.saturating(.one)), revocations: revocations)
     }
 
     static func status(_ configuration: Licensing.Configuration, key: String?, elapsed: Int, revocations: Licensing.Revocations?) -> Self {
@@ -43,7 +43,7 @@ extension Licensing.Status {
             }
         }
         let days = Int(configuration.trial.components.seconds / 86_400)
-        let left = days - 1 - elapsed
+        let left = days &- 1 &- elapsed
         return left >= 0 ? .trial(daysLeft: left) : .expired(failure)
     }
 

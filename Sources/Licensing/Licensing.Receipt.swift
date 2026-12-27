@@ -20,15 +20,16 @@ extension Licensing {
 }
 
 extension Licensing.Receipt {
-    public func entries(in pool: Licensing.Pool) -> [(moment: Time.Instant, net: Cardinal)] {
-        let years = pool.span
-        guard payment != nil, years > 1 else { return [(moment, net)] }
-        let total = Swift.Int(clamping: net)
-        let part = total / years
+    public func entries(in pool: Licensing.Pool) throws(Cardinal.Error) -> [(moment: Time.Instant, net: Cardinal)] {
+        guard payment != nil, pool.years > .one else { return [(moment, net)] }
+        let years = try Swift.Int(pool.years)
+        let last = Swift.Int128(moment.seconds) &+ (Swift.Int128(years) &- 1) &* Swift.Int128(Licensing.Pool.year)
+        guard last <= Swift.Int128(Swift.Int64.max) else { throw .overflow }
+        let (part, rest) = try Licensing.portion(of: net, .one, over: pool.years)
         return (0..<years).map { year in
             (
-                Time.Instant(secondsSinceUnixEpoch: moment.seconds + Swift.Int64(year * 365 * 86_400)),
-                Cardinal(Swift.UInt(year == 0 ? total - part * (years - 1) : part))
+                Time.Instant(secondsSinceUnixEpoch: moment.seconds &+ Swift.Int64(year) &* Licensing.Pool.year),
+                year == 0 ? part.add.saturating(rest) : part
             )
         }
     }
@@ -38,38 +39,42 @@ extension Licensing.Receipt {
 
 extension Licensing.Receipt {
     public func parts(returning net: Cardinal, after earlier: Cardinal, over dependencies: [Swift.String], in pool: Licensing.Pool) throws(Cardinal.Error) -> [Licensing.Pool.Part] {
-        let whole = Swift.UInt(Swift.Int(clamping: amount.subtract.saturating(tax)))
-        guard whole > 0 else { return [] }
-        let before = Swift.min(Swift.UInt(Swift.Int(clamping: earlier)), whole)
-        let after = Swift.min(Swift.UInt(Swift.Int(clamping: try earlier.add.exact(net))), whole)
-        return try credited(over: dependencies, in: pool).compactMap { part in
-            let credit = Swift.UInt(Swift.Int(clamping: part.amount))
-            let back = whole.dividingFullWidth(credit.multipliedFullWidth(by: after)).quotient - whole.dividingFullWidth(credit.multipliedFullWidth(by: before)).quotient
-            guard back > 0 else { return nil }
-            return Licensing.Pool.Part(package: part.package, creator: part.creator, amount: Cardinal(back))
+        let whole = amount.subtract.saturating(tax)
+        guard whole > .zero else { return [] }
+        let before = Swift.min(earlier, whole)
+        let after = Swift.min(try earlier.add.exact(net), whole)
+        var parts: [Licensing.Pool.Part] = []
+        for part in try credited(over: dependencies, in: pool) {
+            let returned = try Licensing.portion(of: part.amount, before, over: whole).share
+            let back = try Licensing.portion(of: part.amount, after, over: whole).share.subtract.saturating(returned)
+            guard back > .zero else { continue }
+            parts.append(Licensing.Pool.Part(package: part.package, creator: part.creator, amount: back))
         }
+        return parts
     }
 
     private func credited(over dependencies: [Swift.String], in pool: Licensing.Pool) throws(Cardinal.Error) -> [Licensing.Pool.Part] {
         var sums: [Licensing.Pool.Part] = []
-        for part in entries(in: pool).lazy.flatMap({ Licensing.Pool.parts(of: $0.net, over: dependencies, in: pool) }) {
-            guard let index = sums.firstIndex(where: { $0.package == part.package && $0.creator == part.creator }) else {
-                sums.append(part)
-                continue
+        for entry in try entries(in: pool) {
+            for part in try Licensing.Pool.parts(of: entry.net, over: dependencies, in: pool) {
+                guard let index = sums.firstIndex(where: { $0.package == part.package && $0.creator == part.creator }) else {
+                    sums.append(part)
+                    continue
+                }
+                sums[index] = Licensing.Pool.Part(package: part.package, creator: part.creator, amount: try sums[index].amount.add.exact(part.amount))
             }
-            sums[index] = Licensing.Pool.Part(package: part.package, creator: part.creator, amount: try sums[index].amount.add.exact(part.amount))
         }
         return sums
     }
 
     public func refund(returning total: Cardinal, after earlier: [Licensing.Refund], at moment: Time.Instant) throws(Cardinal.Error) -> Licensing.Refund? {
         let returned = try Licensing.sum(earlier.lazy.map(\.amount))
-        let reached = total < amount ? total : amount
-        guard reached > returned, amount > .zero else { return nil }
+        let reached = Swift.min(total, amount)
+        guard reached > returned else { return nil }
         let taxed = try Licensing.sum(earlier.lazy.map(\.tax))
-        let owed = Cardinal(UInt(clamping: Swift.Int(clamping: tax) * Swift.Int(clamping: reached) / Swift.Int(clamping: amount)))
+        let owed = try Licensing.portion(of: tax, reached, over: amount).share
         return Licensing.Refund(
-            id: "\(id):\(Swift.Int(clamping: reached))",
+            id: "\(id):\(reached)",
             receipt: id,
             amount: reached.subtract.saturating(returned),
             tax: owed.subtract.saturating(taxed),

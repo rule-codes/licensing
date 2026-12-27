@@ -287,7 +287,7 @@ import Time
                 .init(name: "json", weight: 3, creators: [Self.ada]),
             ]
         )
-        let parts = Licensing.Pool.parts(of: 100_001, over: ["json", "html", "byte", "html"], in: pool)
+        let parts = try Licensing.Pool.parts(of: 100_001, over: ["json", "html", "byte", "html"], in: pool)
         #expect(
             parts == [
                 .init(package: "byte", creator: nil, amount: 3_572),
@@ -297,9 +297,9 @@ import Time
             ]
         )
         #expect(try parts.map(\.amount).reduce(Cardinal.zero) { try $0.add.exact($1) } == 50_000)
-        #expect(Licensing.Pool.parts(of: 0, over: ["html"], in: pool).isEmpty)
-        #expect(Licensing.Pool.parts(of: 100_000, over: [], in: pool).isEmpty)
-        #expect(Licensing.Pool.statement(for: Self.grace, of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
+        #expect(try Licensing.Pool.parts(of: 0, over: ["html"], in: pool).isEmpty)
+        #expect(try Licensing.Pool.parts(of: 100_000, over: [], in: pool).isEmpty)
+        #expect(try Licensing.Pool.statement(for: Self.grace, of: [(100_001, ["html", "json", "byte"]), (200, ["html"])], in: pool).map(\.amount) == [17_857, 50])
     }
 
     @Test(.timeLimit(.minutes(1))) func `a dependency list is read from Package.resolved and kept with the licence`() async throws {

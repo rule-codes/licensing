@@ -10,13 +10,13 @@ extension Licensing {
 
 extension Licensing.Updates {
     public init(_ license: Licensing.License, at now: Time.Instant) {
-        let today: ISO.`8601`.`1`.CalendarDate
-        do throws(ISO.`8601`.`1`.DateTime.Error) {
-            today = try ISO.`8601`.`1`.DateTime(now).date
+        let ended: Bool
+        do throws(ISO.`8601`.`1`.CalendarDate.Error) {
+            ended = try ISO.`8601`.`1`.CalendarDate(now, in: .identity) > license.until
         } catch {
-            preconditionFailure("\(now) has no four-digit year")
+            ended = now.seconds > 0
         }
-        self = today <= license.until ? .until(license.until) : .ended(license.until)
+        self = ended ? .ended(license.until) : .until(license.until)
     }
 
     public var ended: Bool {

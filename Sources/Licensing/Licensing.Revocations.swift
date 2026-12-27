@@ -20,7 +20,7 @@ extension Licensing.Revocations {
 
     public static func due(checked: Time.Instant?, now: Time.Instant) -> Bool {
         guard let checked, checked <= now else { return true }
-        return now.seconds - checked.seconds >= interval.components.seconds
+        return checked.duration(to: now) >= interval
     }
 
     public init?(_ value: IETF.RFC.`8259`.Value) {

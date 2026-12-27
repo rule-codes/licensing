@@ -1,4 +1,5 @@
 import Byte
+import Cardinal
 public import IETF_RFC_8032
 public import IETF_RFC_8259
 public import ISO_8601_1
@@ -25,20 +26,12 @@ extension Licensing.License {
         edition: String = "standard",
         purchase: String,
         at instant: Time.Instant
-    ) {
-        let updates: ISO.`8601`.`1`.Duration
-        do throws(ISO.`8601`.`1`.Duration.Error) {
-            updates = try ISO.`8601`.`1`.Duration(months: 12)
-        } catch {
-            preconditionFailure("a whole number of months is a duration")
-        }
-        do throws(ISO.`8601`.`1`.DateTime.Error) {
-            let issued = try ISO.`8601`.`1`.DateTime(instant)
-            let until = try issued.adding(updates)
-            self.init(product: product, email: email, edition: edition, purchase: purchase, issued: issued.date, until: until.date)
-        } catch {
-            preconditionFailure("\(instant) has no four-digit year")
-        }
+    ) throws(ISO.`8601`.`1`.CalendarDate.Error) {
+        let issued = try ISO.`8601`.`1`.CalendarDate(instant, in: .identity)
+        let year = issued.year &+ 1
+        let last = Int(bitPattern: ISO.`8601`.`1`.CalendarDate.numberOfDays(inMonth: issued.month, year: year))
+        let until = try ISO.`8601`.`1`.CalendarDate(year: year, month: issued.month, day: min(issued.day, last))
+        self.init(product: product, email: email, edition: edition, purchase: purchase, issued: issued, until: until)
     }
 
     public init(_ key: Licensing.Key, verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey, product: Package.Product.Name) throws(Licensing.Failure) {

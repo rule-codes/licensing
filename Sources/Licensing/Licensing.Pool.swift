@@ -15,41 +15,46 @@ extension Licensing {
 }
 
 extension Licensing.Pool {
-    public static func parts(of received: Cardinal, over dependencies: [Swift.String], in pool: Self) -> [Part] {
+    public static func parts(of received: Cardinal, over dependencies: [Swift.String], in pool: Self) throws(Cardinal.Error) -> [Part] {
         let names = Swift.Set(dependencies).sorted()
-        let total = Swift.Int(clamping: received) * Swift.Int(clamping: pool.percent) / 100
-        guard total > 0, !names.isEmpty else { return [] }
+        let total = try Licensing.portion(of: received, pool.percent, over: 100).share
+        guard total > .zero, !names.isEmpty else { return [] }
         let known = pool.packages.reduce(into: [Swift.String: Package]()) { $0[$1.name] = $1 }
         let packages = names.map { known[$0] ?? Package(name: $0, creators: []) }
-        let shares = divide(total, by: packages.map { Swift.Int(clamping: $0.weight) })
+        let shares = try divide(total, by: packages.map(\.weight))
         var parts: [Part] = []
-        for (package, share) in zip(packages, shares) where share > 0 {
+        for (package, share) in zip(packages, shares) where share > .zero {
             if package.creators.isEmpty {
-                parts.append(Part(package: package.name, creator: nil, amount: Cardinal(UInt(share))))
+                parts.append(Part(package: package.name, creator: nil, amount: share))
             } else {
                 let creators = package.creators.sorted()
-                for (creator, amount) in zip(creators, divide(share, by: creators.map { _ in 1 })) where amount > 0 {
-                    parts.append(Part(package: package.name, creator: creator, amount: Cardinal(UInt(amount))))
+                for (creator, amount) in try zip(creators, divide(share, by: creators.map { _ in .one })) where amount > .zero {
+                    parts.append(Part(package: package.name, creator: creator, amount: amount))
                 }
             }
         }
         return parts
     }
 
-    static func divide(_ amount: Swift.Int, by weights: [Swift.Int]) -> [Swift.Int] {
-        let sum = weights.reduce(0, +)
-        guard sum > 0 else { return [Swift.Int](repeating: 0, count: weights.count) }
-        var shares = weights.map { amount * $0 / sum }
-        let left = amount - shares.reduce(0, +)
-        let order = weights.indices.sorted { (amount * weights[$0] % sum, $1) > (amount * weights[$1] % sum, $0) }
-        for index in order.prefix(left) { shares[index] += 1 }
+    static func divide(_ amount: Cardinal, by weights: [Cardinal]) throws(Cardinal.Error) -> [Cardinal] {
+        let sum = try Licensing.sum(weights)
+        guard sum > .zero else { return weights }
+        var shares = try weights.map { weight throws(Cardinal.Error) in try Licensing.portion(of: amount, weight, over: sum).share }
+        let rests = try weights.map { weight throws(Cardinal.Error) in try Licensing.portion(of: amount, weight, over: sum).rest }
+        let left = amount.subtract.saturating(try Licensing.sum(shares))
+        let order = weights.indices.sorted { (rests[$0], $1) > (rests[$1], $0) }
+        for index in order.prefix(left) { shares[index] = shares[index].add.saturating(.one) }
         return shares
     }
 }
 
 extension Licensing.Pool {
-    public static func statement(for creator: Licensing.Creator, of payments: [(received: Cardinal, dependencies: [Swift.String])], in pool: Self) -> [Part] {
-        payments.flatMap { parts(of: $0.received, over: $0.dependencies, in: pool) }.filter { $0.creator == creator }
+    public static func statement(for creator: Licensing.Creator, of payments: [(received: Cardinal, dependencies: [Swift.String])], in pool: Self) throws(Cardinal.Error) -> [Part] {
+        var statement: [Part] = []
+        for payment in payments {
+            statement += try parts(of: payment.received, over: payment.dependencies, in: pool).lazy.filter { $0.creator == creator }
+        }
+        return statement
     }
 }
 
@@ -58,12 +63,10 @@ extension Licensing.Pool.Package {
 }
 
 extension Licensing.Pool {
+    package static let year: Swift.Int64 = 365 * 86_400
+
     public var span: Swift.Int {
-        do {
-            return try Swift.Int(years)
-        } catch {
-            return Swift.Int.max
-        }
+        Swift.Int(clamping: years)
     }
 }
 

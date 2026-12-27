@@ -28,12 +28,8 @@ extension Licensing {
             self.rebuild = rebuild
         }
 
-        public init(released instant: Time.Instant) {
-            do throws(ISO.`8601`.`1`.DateTime.Error) {
-                features = try ISO.`8601`.`1`.DateTime(instant).date
-            } catch {
-                preconditionFailure("\(instant) has no four-digit year")
-            }
+        public init(released instant: Time.Instant) throws(ISO.`8601`.`1`.CalendarDate.Error) {
+            features = try ISO.`8601`.`1`.CalendarDate(instant, in: .identity)
             release = features
             rebuild = 0
         }

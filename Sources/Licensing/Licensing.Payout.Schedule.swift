@@ -25,7 +25,7 @@ extension Licensing.Payout.Schedule {
     }
 
     public func closed(at moment: Time.Instant) throws(ISO.`8601`.`1`.CalendarDate.Error) -> Licensing.Payout.Period {
-        try period(of: Time.Instant(secondsSinceUnixEpoch: period(of: moment).from.seconds - 1))
+        try period(of: period(of: moment).last)
     }
 
     public func choosing(

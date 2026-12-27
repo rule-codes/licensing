@@ -1,5 +1,6 @@
 import ASCII
 import Byte
+import Cardinal
 import Email
 import IETF_RFC_3986
 import IETF_RFC_4648
@@ -16,7 +17,7 @@ private let buyer = Licensing.Email("buyer@example.com")
 
 @Suite struct `License Tests` {
     static let key = signer(1)
-    static let license = Licensing.License(
+    static let license = licensed(
         product: "ledger",
         email: buyer,
         purchase: "cs_test_1",
@@ -126,12 +127,20 @@ private let buyer = Licensing.Email("buyer@example.com")
             support: try IETF.RFC.`3986`.URI("mailto:help@example.com")
         )
     }
-    static let license = Licensing.License(product: "ledger", email: buyer, purchase: "cs_1", at: now)
+    static let license = licensed(product: "ledger", email: buyer, purchase: "cs_1", at: now)
 
     @Test func `the trial counts down, then ends`() throws {
         #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now) == .trial(daysLeft: 13))
         #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(13 * 86_400)) == .trial(daysLeft: 0))
         #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: Self.now, now: Self.now + .seconds(14 * 86_400)) == .expired(nil))
+    }
+
+    @Test func `a trial over any two moments a clock can give is counted`() throws {
+        let first = Time.Instant(secondsSinceUnixEpoch: .min)
+        let last = Time.Instant(secondsSinceUnixEpoch: .max)
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: first, now: last) == .expired(nil))
+        #expect(Licensing.Status(try Self.configuration, key: nil, trialStart: last, now: first) == .trial(daysLeft: 13))
+        #expect(Licensing.Status(try Self.configuration, key: nil, used: Cardinal.max) == .expired(nil))
     }
 
     @Test func `a kept key that covers this build licenses the app, even after the trial`() throws {
@@ -232,8 +241,19 @@ private let buyer = Licensing.Email("buyer@example.com")
         #expect(Licensing.License(try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: payload))) == `License Tests`.license)
     }
 
+    @Test func `a purchase outside the years of four digits gives no license, and neither does one whose updates end there`() {
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) {
+            try Licensing.License(product: "p", email: buyer, purchase: "c", at: Time.Instant(secondsSinceUnixEpoch: .max))
+        }
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.yearOutOfRange(10_000)) {
+            try Licensing.License(product: "p", email: buyer, purchase: "c", at: Time.Instant(secondsSinceUnixEpoch: 253_402_300_799))
+        }
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try Licensing.Build(released: Time.Instant(secondsSinceUnixEpoch: 253_402_300_800)) }
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try Licensing.Build(released: Time.Instant(secondsSinceUnixEpoch: .min)) }
+    }
+
     @Test func `a year of updates from a month's last day ends on the matching last day`() {
-        let license = Licensing.License(product: "p", email: buyer, purchase: "c", at: Time.Instant(secondsSinceUnixEpoch: 1_835_395_200))
+        let license = licensed(product: "p", email: buyer, purchase: "c", at: Time.Instant(secondsSinceUnixEpoch: 1_835_395_200))
         #expect(license.until.extended == "2029-02-28")
     }
 
@@ -269,8 +289,8 @@ private let buyer = Licensing.Email("buyer@example.com")
         #expect(fix?.rebuild == 2)
     }
 
-    @Test func `a release on a day is a feature release that day`() {
-        #expect(Licensing.Build(released: Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)) == Licensing.Build(version: "20261030"))
+    @Test func `a release on a day is a feature release that day`() throws {
+        #expect(try Licensing.Build(released: Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)) == Licensing.Build(version: "20261030"))
     }
 
     @Test func `anything else is no build`() {

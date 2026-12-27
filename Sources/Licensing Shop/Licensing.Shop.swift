@@ -1,4 +1,5 @@
 #if Shop
+    import ISO_8601_1
     public import Licensing
     public import Mail
     public import Time
@@ -26,7 +27,12 @@
             if email.address == nil {
                 shop.log("a paid purchase's email address does not parse: license issued to it as written")
             }
-            return Licensing.License(product: product.id, email: email, purchase: purchase.id, at: purchase.created)
+            do throws(ISO.`8601`.`1`.CalendarDate.Error) {
+                return try Licensing.License(product: product.id, email: email, purchase: purchase.id, at: purchase.created)
+            } catch {
+                shop.log("a paid purchase was made at a time without a four-digit year: no license issued")
+                return nil
+            }
         }
 
         public func license(for purchase: Purchase) -> Licensing.License? {

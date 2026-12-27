@@ -5,7 +5,7 @@ import Time
 
 @Suite struct `Updates Tests` {
     static let bought = Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)
-    static let license = Licensing.License(product: "ledger", email: Licensing.Email("buyer@example.org"), purchase: "cs_live_1", at: bought)
+    static let license = licensed(product: "ledger", email: Licensing.Email("buyer@example.org"), purchase: "cs_live_1", at: bought)
     static let day: Int64 = 86_400
 
     static func at(_ seconds: Int64) -> Time.Instant {
@@ -26,5 +26,11 @@ import Time
         #expect(Licensing.Status.licensed(Self.license).allowed)
         #expect(Licensing.Status.trial(daysLeft: 3).updates(at: late) == nil)
         #expect(Licensing.Status.expired(nil).updates(at: late) == nil)
+    }
+
+    @Test func `at a moment outside the years of four digits, updates have not ended before them and have ended after them`() {
+        let last = ISO.`8601`.`1`.CalendarDate(extended: "2027-10-30")!
+        #expect(Self.license.updates(at: Time.Instant(secondsSinceUnixEpoch: .min)) == .until(last))
+        #expect(Self.license.updates(at: Time.Instant(secondsSinceUnixEpoch: .max)) == .ended(last))
     }
 }

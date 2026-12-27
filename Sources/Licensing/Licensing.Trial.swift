@@ -54,11 +54,9 @@ extension Licensing.Trial {
     }
 
     static func start(_ trial: Self, at now: Time.Instant) -> Time.Instant {
-        let elapsed = max(
-            now.seconds - trial.start.seconds,
-            trial.seen.seconds - trial.start.seconds
-        )
-        return Time.Instant(secondsSinceUnixEpoch: now.seconds - elapsed)
+        let start = Int128(trial.start.seconds)
+        let seen = Int128(trial.seen.seconds)
+        return Time.Instant(secondsSinceUnixEpoch: Int64(clamping: min(start, Int128(now.seconds) &+ start &- seen)))
     }
 
     public func start(at now: Time.Instant) -> Time.Instant {
@@ -66,8 +64,8 @@ extension Licensing.Trial {
     }
 
     public static func day(_ now: Time.Instant, offset: Int64) -> Int64 {
-        let seconds = now.seconds + offset
-        return seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
+        let seconds = Int128(now.seconds) &+ Int128(offset)
+        return Int64(clamping: (seconds >= 0 ? seconds : seconds &- 86_399) / 86_400)
     }
 
     static func using(_ trial: Self, on day: Int64) -> Self {

@@ -24,7 +24,7 @@ extension Licensing.Pool {
             #expect(packages.map(\.creators) == [[Self.coen], [Self.coen], [Self.coen]])
             let pool = Licensing.Pool(percent: 50, packages: packages)
             let dependencies = try #require(Licensing.Grant.dependencies(resolved: Self.resolved))
-            let parts = Licensing.Pool.parts(of: 14_000, over: dependencies, in: pool)
+            let parts = try Licensing.Pool.parts(of: 14_000, over: dependencies, in: pool)
             #expect(parts.map(\.package) == ["always", "apple", "cardinal", "keychain"])
             #expect(parts.map(\.amount) == [467, 1_400, 467, 4_666])
             #expect(parts.map(\.creator) == [Self.coen, Self.coen, nil, Self.coen])

@@ -57,4 +57,25 @@ import Time
         #expect(throws: Cardinal.Error.overflow) { try Licensing.Payout.payouts(for: Self.ada, in: january, of: [most, one]) }
         #expect(throws: Cardinal.Error.overflow) { try Licensing.Payout.payouts(for: Self.ada, in: january, of: [one], minus: [most, one]) }
     }
+
+    @Test func `a period holds its moment before 1970 as well, and one that leaves the years of four digits is refused`() throws {
+        #expect(try Licensing.Payout.Period(.quarterly, containing: Self.at(-1)) == .init(from: Self.at(-7_948_800), until: Self.at(0)))
+        #expect(try Licensing.Payout.Period(.quarterly, containing: Self.at(-7_948_800)).from == Self.at(-7_948_800))
+        #expect(try Licensing.Payout.Period(.monthly, containing: Self.at(1_796_083_200)) == .init(from: Self.at(1_796_083_200), until: Self.at(1_798_761_600)))
+        for rhythm in Licensing.Payout.Rhythm.allCases {
+            for seconds in [Int64.min, .max, 253_402_300_799] {
+                #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try Licensing.Payout.Period(rhythm, containing: Self.at(seconds)) }
+            }
+        }
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.yearOutOfRange(10_000)) {
+            try Licensing.Payout.Period(ISO.`8601`.`1`.CalendarDate.Month(year: 9_999, month: 12))
+        }
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try Licensing.Payout.Period(from: Self.at(.min), until: Self.at(0)).previous }
+    }
+
+    @Test func `the period closed last is the one before the running one`() throws {
+        let schedule = Licensing.Payout.Schedule(changes: [.init(rhythm: .quarterly, since: Self.at(1_798_761_600))])
+        #expect(try schedule.closed(at: Self.at(1_800_000_000)) == .init(from: Self.at(1_796_083_200), until: Self.at(1_798_761_600)))
+        #expect(throws: ISO.`8601`.`1`.CalendarDate.Error.self) { try schedule.closed(at: Self.at(-62_167_219_200)) }
+    }
 }

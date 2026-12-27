@@ -83,4 +83,23 @@ import Time
         #expect(Licensing.Trial.reconcile([old], now: Self.start).used == 0)
         #expect(Licensing.Trial.reconcile(["\(Self.start.seconds) \(Self.start.seconds) 99999 \(day)"], now: Self.start).used == 0)
     }
+
+    @Test func `a trial's start and day hold for any moments a clock can give`() {
+        let first = Time.Instant(secondsSinceUnixEpoch: .min)
+        let last = Time.Instant(secondsSinceUnixEpoch: .max)
+        #expect(Licensing.Trial(start: first, seen: last).start(at: first) == first)
+        #expect(Licensing.Trial(start: first, seen: first).start(at: last) == first)
+        #expect(Licensing.Trial(start: last, seen: first).start(at: last) == last)
+        #expect(Licensing.Trial(start: Self.start, seen: Self.start + Self.day * 2).start(at: Self.start + Self.day) == Self.start - Self.day)
+        #expect(Licensing.Trial.day(last, offset: .max) == 213_503_982_334_601)
+        #expect(Licensing.Trial.day(first, offset: .min) == -213_503_982_334_602)
+        #expect(Licensing.Trial.day(first, offset: 0) == -106_751_991_167_301)
+    }
+
+    @Test func `a day of usage runs from midnight to midnight, before 1970 as well`() {
+        let days: [(Int64, Int)] = [(0, 0), (86_399, 0), (86_400, 1), (-1, -1), (-86_400, -1), (-86_401, -2), (.max, 106_751_991_167_300), (.min, -106_751_991_167_301)]
+        for (seconds, day) in days {
+            #expect(Licensing.Usage.Day(containing: Time.Instant(secondsSinceUnixEpoch: seconds)).number == day)
+        }
+    }
 }

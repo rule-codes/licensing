@@ -9,7 +9,7 @@ import Version
     static let live = signer(5)
     static let sandbox = signer(6)
     static let now = Time.Instant(secondsSinceUnixEpoch: 1_793_318_400)
-    static let license = Licensing.License(product: "ledger", email: Licensing.Email("buyer@example.org"), purchase: "cs_live_refunded", at: now)
+    static let license = licensed(product: "ledger", email: Licensing.Email("buyer@example.org"), purchase: "cs_live_refunded", at: now)
 
     static func configuration(_ compiled: Licensing.Configuration.Build) throws -> Licensing.Configuration {
         try Licensing.Configuration(
@@ -30,7 +30,7 @@ import Version
         let read = try Licensing.Revocations(list.signed(with: Self.live), configuration: Self.configuration(.release))
         #expect(read == list)
         #expect(read.revokes(Self.license))
-        #expect(!read.revokes(Licensing.License(product: "ledger", email: Licensing.Email("b@example.org"), purchase: "cs_live_kept", at: Self.now)))
+        #expect(!read.revokes(licensed(product: "ledger", email: Licensing.Email("b@example.org"), purchase: "cs_live_kept", at: Self.now)))
     }
 
     @Test func `a release build refuses a list the sandbox key signed, or anyone else`() throws {
@@ -70,5 +70,9 @@ import Version
         #expect(Licensing.Revocations.newest(old, older) == old)
         #expect(Licensing.Revocations.newest(older, old) == old)
         #expect(Licensing.Revocations.newest(nil, older) == older)
+    }
+
+    @Test func `a check at the first moment a clock can give is long ago at the last one`() {
+        #expect(Licensing.Revocations.due(checked: Time.Instant(secondsSinceUnixEpoch: .min), now: Time.Instant(secondsSinceUnixEpoch: .max)))
     }
 }

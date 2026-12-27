@@ -75,4 +75,53 @@ import Time
 
         #expect(throws: Cardinal.Error.overflow) { try Licensing.Receipt.Share.outstanding([], after: shares) }
     }
+
+    @Test func `the largest amount is divided without losing a unit`() throws {
+        let most = Cardinal.max
+        let parts = try Licensing.Pool.parts(of: most, over: ["html", "json"], in: .init(percent: 100, packages: [.init(name: "html", weight: 10, creators: [Self.ada, Self.grace])]))
+        #expect(parts.map(\.creator) == [Self.ada, Self.grace, nil])
+        #expect(try parts.map(\.amount).reduce(Cardinal.zero) { try $0.add.exact($1) } == most)
+        #expect(parts[2].amount == Cardinal(UInt.max / 11))
+        #expect(try Licensing.Pool.parts(of: most, over: ["html"], in: Self.shared).map(\.amount) == [6_917_529_027_641_081_856, 6_917_529_027_641_081_855])
+    }
+
+    @Test func `more than the largest amount to divide, and weights that add up to more, are refused`() {
+        let heavy = Licensing.Pool(percent: 100, packages: [.init(name: "html", weight: .max, creators: [])])
+        #expect(throws: Cardinal.Error.overflow) { try Licensing.Pool.parts(of: .max, over: ["html"], in: .init(percent: 101, packages: [])) }
+        #expect(throws: Cardinal.Error.overflow) { try Licensing.Pool.parts(of: 100, over: ["html", "json"], in: heavy) }
+        #expect(throws: Cardinal.Error.overflow) { try Licensing.Pool.statement(for: Self.ada, of: [(.max, ["html"])], in: .init(percent: 101, packages: [])) }
+    }
+
+    @Test func `packages without weight take nothing`() throws {
+        let weightless = Licensing.Pool(percent: 100, packages: [.init(name: "html", weight: 0, creators: [])])
+        #expect(try Licensing.Pool.parts(of: 100, over: ["html"], in: weightless).isEmpty)
+    }
+
+    @Test func `a sale over several years is counted a year apart, and what does not divide falls in the first`() throws {
+        let pool = Licensing.Pool(percent: 50, packages: [], years: 3)
+        let entries = try Self.sale(amount: 1_001, fee: 0, payment: "cs_1").entries(in: pool)
+        #expect(entries.map(\.net) == [335, 333, 333])
+        #expect(entries.map(\.moment.seconds) == [0, 31_536_000, 63_072_000])
+        #expect(try Self.sale(amount: 1_001, fee: 1).entries(in: pool).map(\.net) == [1_000])
+        #expect(try Self.sale(amount: .max, fee: 0, payment: "cs_1").entries(in: pool).map(\.net) == [6_148_914_691_236_517_205, 6_148_914_691_236_517_205, 6_148_914_691_236_517_205])
+    }
+
+    @Test func `years that end after the last moment a clock can give are refused`() {
+        let receipt = Licensing.Receipt(id: "in_1", payment: "cs_1", subscription: nil, amount: 10, tax: 0, currency: .eur, moment: Time.Instant(secondsSinceUnixEpoch: .max - 31_536_000), test: true)
+        #expect(throws: Never.self) { try receipt.entries(in: .init(percent: 50, packages: [], years: 2)) }
+        #expect(throws: Cardinal.Error.overflow) { try receipt.entries(in: .init(percent: 50, packages: [], years: 3)) }
+        #expect(throws: Cardinal.Error.overflow) { try receipt.entries(in: .init(percent: 50, packages: [], years: .max)) }
+        #expect(throws: Cardinal.Error.overflow) { try receipt.entries(in: .init(percent: 50, packages: [], years: Cardinal(UInt(Int.max)))) }
+    }
+
+    @Test func `a refund of a large sale returns its share of the tax`() throws {
+        let half = Cardinal(UInt.max / 2)
+        let refund = try #require(try Self.sale(amount: .max, tax: half, fee: 0).refund(returning: half, after: [], at: Time.Instant(secondsSinceUnixEpoch: 9)))
+        #expect(refund.id == "in_1:9223372036854775807")
+        #expect(refund.amount == half)
+        #expect(refund.tax == Cardinal(UInt.max / 4))
+        #expect(refund.moment.seconds == 9)
+        #expect(try Self.sale(amount: 0, fee: 0).refund(returning: 1, after: [], at: refund.moment) == nil)
+        #expect(try Self.sale(amount: 10, fee: 0).refund(returning: 10, after: [Self.returned(10)], at: refund.moment) == nil)
+    }
 }
