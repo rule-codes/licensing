@@ -45,5 +45,12 @@
             #expect(Set(ids).count == 100)
             #expect(ids.allSatisfy { $0.hasPrefix("given_") && $0.count == 38 })
         }
+
+        @Test func `a license given after the years of four digits is refused, and nothing is sent`() async {
+            let counter = Counter()
+            counter.advance(253_402_300_800)
+            await #expect(throws: Licensing.Shop.Gift.Refusal.unsigned) { try await counter.shop().give("finch", to: Licensing.Email("press@example.org")) }
+            #expect(counter.sent.isEmpty)
+        }
     }
 #endif

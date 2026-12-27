@@ -541,4 +541,16 @@ import Time
         #expect(try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000)).isEmpty)
         #expect(try await Self.owed(Self.january, in: sale).isEmpty)
     }
+
+    @Test func `a statement reaches back no further than the first moment there is, and one that cannot be divided is unavailable`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("once"))
+        try await sale.grants.depends(payment: "cs_test_once0001", dependencies: ["html"], moment: Self.at(1_800_000_000))
+        func shares(_ years: Cardinal) async throws -> [Cardinal] {
+            let spread = Licensing.Pool(percent: 50, packages: Self.pool.packages, years: years)
+            return try await Licensing.Sale.statement(for: Self.ada, from: Self.at(.min), until: Self.at(2_000_000_000), by: spread, mode: .test, in: sale).map(\.part.amount)
+        }
+        #expect(try await shares(5) == [60_500, 60_500, 60_500, 60_500, 60_500])
+        await #expect(throws: Licensing.Unavailable()) { try await shares(.max) }
+    }
 }

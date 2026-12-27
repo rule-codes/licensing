@@ -6,6 +6,7 @@
     import Mail
     import Package
     import Testing
+    import Time
     import Version
 
     @testable import Licensing_Shop
@@ -128,6 +129,12 @@
             #expect("\(Licensing.Shop.Failure.provider(.unavailable(403)))" == "the payment provider answered 403")
             #expect("\(Licensing.Shop.Failure.provider(.unavailable(0)))" == "the payment provider did not answer")
             #expect("\(Licensing.Shop.Failure.mail(.refused(reason: "no buyer@example.com")))" == "the mail service refused the letter")
+        }
+
+        @Test func `a purchase made outside the years of four digits gives no license, and the log says so`() {
+            let counter = Counter()
+            #expect(counter.shop().license(for: .of("cs_live_1", created: Time.Instant(secondsSinceUnixEpoch: .max))) == nil)
+            #expect(counter.log == ["a paid purchase was made at a time without a four-digit year: no license issued"])
         }
     }
 #endif
