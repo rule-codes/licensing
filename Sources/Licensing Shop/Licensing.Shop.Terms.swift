@@ -16,9 +16,10 @@
 
     extension Licensing.Shop.Terms {
         public init?(markdown: String, site: IETF.RFC.`3986`.URI) {
-            var lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") {
-                lines.removeSubrange(0...end)
+            var lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)[...]
+            if lines.first == "---" {
+                let end = lines.dropFirst().drop { $0 != "---" }
+                if !end.isEmpty { lines = end.dropFirst() }
             }
             var updated = ""
             var blocks: [Block] = []
@@ -26,7 +27,8 @@
                 var paragraph: [String] = []
                 for line in part {
                     if line.hasPrefix("<p class=\"meta\">") {
-                        updated = line.firstMatch(of: /updated ([^<]*[^<\s])/).map { String($0.output.1) } ?? ""
+                        let written = line.split(separator: "updated ", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().first ?? ""
+                        updated = String(written.prefix { $0 != "<" }.reversed().drop(while: \.isWhitespace).reversed())
                     } else if line.hasPrefix("## ") {
                         if !paragraph.isEmpty { blocks.append(.paragraph(paragraph.joined(separator: " "))) }
                         paragraph = []
@@ -41,16 +43,12 @@
             self.init(updated: updated, blocks: blocks)
         }
 
-        static var link: Regex<(Substring, Substring, Substring)> { /\[([^\]]+)\]\(([^)]+)\)/ }
-
         static func absolute(_ line: String, site: IETF.RFC.`3986`.URI) -> String {
             let written = "\(site)"
             let root = written.hasSuffix("/") ? String(written.dropLast()) : written
-            return line.replacing(link) { match in
-                "[\(match.output.1)](\(match.output.2.hasPrefix("/") ? root : "")\(match.output.2))"
-            }
-            .replacing("**", with: "")
-            .replacing("`", with: "")
+            return [Segment](markdown: line).map { $0.markdown(at: root) }.joined()
+                .split(separator: "**", omittingEmptySubsequences: false).joined()
+                .filter { $0 != "`" }
         }
 
         public var text: String { blocks.map(\.text).joined(separator: "\n\n") }

@@ -1,6 +1,7 @@
 #if Shop
     import Email
     import HTML
+    import ISO_8601_1
     import Licensing
     import Testing
 
@@ -112,6 +113,31 @@
             let counter = Counter([.of("cs_test_1", offer: "link_wren")])
             #expect(try await counter.shop(others: [wren]).deliver("bought cs_test_1", signed: "test") == .sent)
             #expect(try #require(counter.sent.first).html.contains(">example.com/wren.dmg</a>"))
+        }
+
+        @Test(arguments: [
+            ("a [b [c](/d) e", "a b [c (https://example.com/d) e"), ("[](x) [a]() [a] (b)", "[](x) [a]() [a] (b)"), ("[a](b", "[a](b"), ("[a", "[a"),
+            ("[a](b)[c](d)", "a (b)c (d)"), ("](a)", "](a)"), ("**[a](/b)** `c`", "a (https://example.com/b) c"),
+        ])
+        func `only a bracketed text with an address behind it is a link`(markdown: String, text: String) throws {
+            let page = "<p class=\"meta\">updated 2 November 2026</p>\n\n" + markdown
+            #expect(try #require(Licensing.Shop.Terms(markdown: page, site: Counter.uri("https://example.com"))).text == text)
+        }
+
+        @Test func `a page that opens with a line and never closes it is all text`() throws {
+            let terms = try #require(Licensing.Shop.Terms(markdown: "---\n<p class=\"meta\">updated 2 November 2026 </p>\nText.", site: Counter.uri("https://example.com")))
+            #expect(terms.updated == "2 November 2026")
+            #expect(terms.text == "--- Text.")
+        }
+
+        @Test func `the license email writes a day with the name of its month`() throws {
+            let days = try (1...12).map { try Licensing.Shop.Letter.View.day(ISO.`8601`.`1`.CalendarDate(year: 2027, month: $0, day: 9)) }
+            #expect(
+                days == [
+                    "9 January 2027", "9 February 2027", "9 March 2027", "9 April 2027", "9 May 2027", "9 June 2027",
+                    "9 July 2027", "9 August 2027", "9 September 2027", "9 October 2027", "9 November 2027", "9 December 2027",
+                ]
+            )
         }
     }
 #endif

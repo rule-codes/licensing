@@ -10,13 +10,7 @@
         static var unconfigured: Self { Self(text: "not configured\n", status: .serviceUnavailable) }
 
         static func page(_ page: Licensing.Shop.Page<some HTML.View>) -> Self {
-            let html: String
-            do throws(HTML.Render.Configuration.Error) {
-                html = try String(page)
-            } catch {
-                return Self(text: "unavailable\n", status: .internalServerError)
-            }
-            var response = Self(html: html)
+            var response = Self(html: String(decoding: [Byte](page).lazy.map(\.bitPattern), as: UTF8.self))
             response.headers.append(
                 IETF.RFC.`9110`.Field(
                     name: IETF.RFC.`9110`.Field.Name(unchecked: "Content-Security-Policy"),

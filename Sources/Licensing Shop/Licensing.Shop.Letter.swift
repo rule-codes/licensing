@@ -1,5 +1,4 @@
 #if Shop
-    import HTML
     import IETF_RFC_3986
     public import Licensing
     import Package
@@ -42,17 +41,11 @@
             let products = Set(cards.map(\.license.product)).sorted { $0.underlying < $1.underlying }.compactMap { catalogue[$0] }
             let names = Set(products.map(\.name)).sorted().joined(separator: ", ")
             let view = View(opening: occasion.opening(cards.count), question: occasion.question, cards: cards, products: products, catalogue: catalogue)
-            let html: String
-            do throws(HTML.Render.Configuration.Error) {
-                html = try view.html
-            } catch {
-                return nil
-            }
             self.init(
                 to: first.license.email,
                 subject: cards.count == 1 ? "Your \(names) license" : "Your licenses: \(names)",
                 text: view.text,
-                html: html,
+                html: view.html,
                 copied: occasion == .gift
             )
         }

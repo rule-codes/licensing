@@ -15,18 +15,7 @@
             }
         }
 
-        var segments: [Licensing.Shop.Terms.Segment] {
-            var segments: [Licensing.Shop.Terms.Segment] = []
-            var rest = Substring(markdown)
-            while let match = rest.firstMatch(of: Licensing.Shop.Terms.link) {
-                let before = rest[..<match.range.lowerBound]
-                if !before.isEmpty { segments.append(.text(String(before))) }
-                segments.append(.link(text: String(match.output.1), address: String(match.output.2)))
-                rest = rest[match.range.upperBound...]
-            }
-            if !rest.isEmpty { segments.append(.text(String(rest))) }
-            return segments
-        }
+        var segments: [Licensing.Shop.Terms.Segment] { .init(markdown: markdown) }
 
         var text: String { segments.map(\.plain).joined() }
     }

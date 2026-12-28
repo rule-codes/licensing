@@ -25,8 +25,10 @@
             } catch {
                 throw .provider(error)
             }
-            let owed = purchases.filter { $0.mode == mode && shop.testers.admits($0) && license(for: $0, in: shop) != nil }
-            let buyers = Dictionary(grouping: owed) { ($0.email?.written ?? "").lowercased() }
+            var buyers: [String: [Purchase]] = [:]
+            for purchase in purchases where purchase.mode == mode && shop.testers.admits(purchase) {
+                if let license = license(for: purchase, in: shop) { buyers[license.email.written.lowercased(), default: []].append(purchase) }
+            }
             var addresses = Cardinal.zero
             var licenses = Cardinal.zero
             var unsent: [String] = []

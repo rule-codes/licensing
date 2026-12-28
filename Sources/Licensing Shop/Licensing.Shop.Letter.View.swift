@@ -1,4 +1,5 @@
 #if Shop
+    import Byte
     import CSS
     import Email
     import Email_HTML_Rendering
@@ -38,9 +39,8 @@
         }
 
         var html: String {
-            get throws(HTML.Render.Configuration.Error) {
-                try String(document, configuration: .init(forceImportant: true, indentation: [], newline: [], reservedCapacity: 4096))
-            }
+            let bytes = [Byte](document, configuration: .init(forceImportant: true, indentation: [], newline: [], reservedCapacity: 4096))
+            return String(decoding: bytes.lazy.map(\.bitPattern), as: UTF8.self)
         }
 
         static let ink = "#1d2a24"
@@ -51,10 +51,22 @@
         static let font = "-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif"
 
         static func day(_ date: ISO.`8601`.`1`.CalendarDate) -> String {
-            let parts = date.extended.split(separator: "-").compactMap { Int($0) }
-            let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-            guard parts.count == 3, months.indices.contains(parts[1] - 1) else { return date.extended }
-            return "\(parts[2]) \(months[parts[1] - 1]) \(parts[0])"
+            let month =
+                switch date.month {
+                case 1: "January"
+                case 2: "February"
+                case 3: "March"
+                case 4: "April"
+                case 5: "May"
+                case 6: "June"
+                case 7: "July"
+                case 8: "August"
+                case 9: "September"
+                case 10: "October"
+                case 11: "November"
+                default: "December"
+                }
+            return "\(date.day) \(month) \(date.year)"
         }
     }
 
@@ -184,7 +196,8 @@
         }
 
         static func place(_ address: String) -> String {
-            let place = address.split(separator: "://", maxSplits: 1).last ?? ""
+            var place = address[...]
+            if let rest = address.split(separator: "://", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().first { place = rest }
             return String(place.hasSuffix("/") ? place.dropLast() : place)
         }
 

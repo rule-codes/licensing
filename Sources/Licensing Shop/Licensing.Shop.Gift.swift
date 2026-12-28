@@ -13,12 +13,7 @@
 
     extension Licensing.Shop.Gift {
         static func number() -> String {
-            "given_"
-                + (0..<2).map { _ in
-                    let digits = String(UInt64.random(in: .min ... .max), radix: 16)
-                    return String(repeating: "0", count: 16 - digits.count) + digits
-                }
-                .joined()
+            "given_" + String((0..<32).compactMap { _ in "0123456789abcdef".randomElement() })
         }
 
         init(_ product: Package.Product.Name, to email: Licensing.Email, purchase: String, in shop: Licensing.Shop) throws(Refusal) {
