@@ -50,6 +50,10 @@ extension Licensing.Subscription.Record {
         Self.where { $0.holder.eq(holder) }.order { ($0.since.desc(), $0.id.desc()) }
     }
 
+    package static func running(at price: Swift.String) -> SQL.Where<Self> {
+        Self.where { $0.price.eq(price) && $0.until.is(nil) }
+    }
+
     package static func ending(_ id: Swift.String, at moment: Time.Instant) -> some SQL.Statement<()> {
         Self.where { $0.id.eq(id) && $0.until.is(nil) }.update { $0.until = #bind(Time.Instant?.some(moment)) }
     }

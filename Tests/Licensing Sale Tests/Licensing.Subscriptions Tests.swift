@@ -38,6 +38,20 @@ import Time
         #expect(held.map(\.closed) == [nil, Self.at(120)])
     }
 
+    @Test func `the running subscriptions of one price are read by id to a bound, past none ended and none of another price`() async throws {
+        let subscriptions = Licensing.Subscriptions(try await Self.database())
+        _ = try await subscriptions.started(subscription: Self.subscription("b"))
+        _ = try await subscriptions.started(subscription: Self.subscription("a"))
+        _ = try await subscriptions.started(subscription: Self.subscription("c", until: 400))
+        _ = try await subscriptions.started(
+            subscription: .init(id: "d", holder: "buyer@example.com", customer: "cus_1", price: "price_2", since: Self.at(100), test: false, until: nil)
+        )
+        let first = try await subscriptions.running(price: "price_1", after: nil, limit: 1)
+        #expect(first == .init(subscriptions: [Self.subscription("a")], more: true))
+        let second = try await subscriptions.running(price: "price_1", after: "a", limit: 1)
+        #expect(second == .init(subscriptions: [Self.subscription("b")], more: false))
+    }
+
     @Test func `a usage report is kept once for a day and marked sent`() async throws {
         let subscriptions = Licensing.Subscriptions(try await Self.database())
         let day = Licensing.Usage.Day(containing: Self.at(86_400))
@@ -60,6 +74,7 @@ import Time
             { try await subscriptions.opened(id: "s", moment: moment) },
             { try await subscriptions.closed(id: "s", moment: moment) },
             { _ = try await subscriptions.held(holder: "h") },
+            { _ = try await subscriptions.running(price: "p", after: nil, limit: 1) },
             { _ = try await subscriptions.kept(report: report) },
             { try await subscriptions.sent(holder: "h", day: day, moment: moment) },
         ]

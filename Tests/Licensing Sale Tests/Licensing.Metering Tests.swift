@@ -176,7 +176,16 @@ import Time
         let next = Licensing.Usage.Day(containing: Self.at(1_800_000_000 + 86_400))
         #expect(try await metering.report(.init(holder: "account-7", day: next, units: 0), at: Self.at(1_800_180_000)))
         #expect(try await metering.report(.init(holder: "account-7", day: next, units: 9), at: Self.at(1_800_180_100)) == false)
-        #expect(await asked.readings.count == 1)
+        #expect(await asked.readings.map(\.units) == [42, 0])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `the running subscriptions at the metered price are listed, and an ended one is not`() async throws {
+        let metering = try await Self.metering()
+        _ = try await metering.receive(Self.delivery("start sub_1"))
+        #expect(try await metering.subscribed(after: nil, limit: 10).subscriptions.map(\.id) == ["sub_1"])
+        #expect(try await metering.subscribed(after: "sub_1", limit: 10).subscriptions.isEmpty)
+        _ = try await metering.receive(Self.delivery("end sub_1", at: 1_800_000_500))
+        #expect(try await metering.subscribed(after: nil, limit: 10).subscriptions.isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func `a day the meter did not take is sent again under the same identifier, with the units first reported`() async throws {

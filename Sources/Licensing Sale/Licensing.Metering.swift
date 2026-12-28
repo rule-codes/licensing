@@ -1,3 +1,4 @@
+public import Cardinal
 public import Licensing
 import Product_Macro
 public import Time
@@ -75,14 +76,12 @@ extension Licensing.Metering {
             throw .unavailable
         }
         guard kept.sent == nil else { return false }
-        if kept.usage.units > 0 {
-            do throws(Licensing.Checkout.Failure) {
-                try await meter.report(
-                    reading: .init(event: event, customer: kept.customer, units: kept.usage.units, identifier: kept.identifier, moment: moment)
-                )
-            } catch {
-                throw Failure(error)
-            }
+        do throws(Licensing.Checkout.Failure) {
+            try await meter.report(
+                reading: .init(event: event, customer: kept.customer, units: kept.usage.units, identifier: kept.identifier, moment: moment)
+            )
+        } catch {
+            throw Failure(error)
         }
         do throws(Licensing.Unavailable) {
             try await subscriptions.sent(holder: usage.holder, day: usage.day, moment: moment)
@@ -90,6 +89,14 @@ extension Licensing.Metering {
             throw .unavailable
         }
         return true
+    }
+
+    public func subscribed(after: Swift.String?, limit: Cardinal) async throws(Failure) -> Licensing.Subscription.Page {
+        do throws(Licensing.Unavailable) {
+            return try await subscriptions.running(price: price, after: after, limit: limit)
+        } catch {
+            throw .unavailable
+        }
     }
 
     public func manage(holder: Swift.String, back: Swift.String) async throws(Failure) -> Swift.String {

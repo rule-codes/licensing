@@ -197,6 +197,11 @@ extension Licensing.Schema {
         migrator.register("Grant registrants") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#sql(#"ALTER TABLE "grants" ADD COLUMN "registrant" TEXT"#, as: Void.self).query)
         }
+        migrator.register("Running subscriptions") { (connection: borrowing Database.Connection) throws(ISO.`9075`.`3`.Error) in
+            _ = try connection.execute(
+                #sql(#"CREATE INDEX "subscriptionsRunning" ON "subscriptions" ("price", "id") WHERE "until" IS NULL"#, as: Void.self).query
+            )
+        }
         return migrator
     }
 
