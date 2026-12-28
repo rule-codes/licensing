@@ -74,6 +74,7 @@
             #expect(Self.text(bad) == "bad signature\n")
             let broken = await site.answer(try Self.request(.post, "/licenses/provider/webhook", headers: [("Provider-Signature", "test")], body: "bought"))
             #expect(broken?.status == .internalServerError)
+            #expect(counter.log.last?.hasPrefix("webhook failed: ") == true)
             #expect(Self.text(await site.answer(try Self.request(.get, "/licenses/health"))) == "ok\n")
         }
 
@@ -92,11 +93,44 @@
             #expect(Self.text(await site.answer(try Self.request(.get, "/licenses/resend"))).contains("action=\"/licenses/resend\""))
         }
 
+        @Test func `the resend form takes what fits in 16 KiB, and nothing longer`() async throws {
+            let counter = Counter([.of("cs_test_1")])
+            let site = try Self.site(counter.shop())
+            let filled = "email=buyer@example.com&padding="
+            let longest = filled + String(repeating: "a", count: 16_384 - filled.utf8.count)
+            let taken = site.resend(try Self.request(.post, "/licenses/resend", body: longest))
+            await taken.sending?.value
+            #expect(taken.response.status == .ok)
+            #expect(counter.sent.count == 1)
+            #expect(site.resend(try Self.request(.post, "/licenses/resend", body: longest + "a")).response.status == .contentTooLarge)
+        }
+
+        @Test func `the resend page asks for the address the buyer used, in a field the browser checks`() throws {
+            let page = try String(Self.site(nil).resend)
+            #expect(page.contains("Enter the email address you bought with."))
+            let field = try #require(page.split(separator: "<input").dropFirst().first?.split(separator: ">").first)
+            for attribute in ["type=\"email\"", "name=\"email\"", "required", "autocomplete=\"email\""] { #expect(field.contains(attribute)) }
+            #expect(page.contains(">Send</button>"))
+        }
+
+        @Test func `the links at the foot of a page stand apart by a dot, with none before the first`() throws {
+            let foot = try #require(String(Self.site(nil).sent).split(separator: "<footer").last)
+            let texts = foot.split(separator: "<").compactMap { $0.split(separator: ">", maxSplits: 1).dropFirst().first?.trimmingPrefix(while: \.isWhitespace) }
+                .map { String($0.reversed().trimmingPrefix(while: \.isWhitespace).reversed()) }
+                .filter { !$0.isEmpty }
+            #expect(texts == ["Terms", "·", "Security", "Seller · Main Street 1 ·", "help@example.com"])
+        }
+
         @Test func `the thanks address shows the key, and the revoked list is cached for an hour`() async throws {
             let site = try Self.site(Counter([.of("cs_test_1")]).shop())
             let page = Self.text(await site.answer(try Self.request(.get, "/licenses/thanks?session_id=cs_test_1")))
             #expect(page.contains(">Unlock Finch</a>"))
             #expect(page.contains("Download Finch"))
+            #expect(page.contains("This opens Finch and activates your license."))
+            #expect(page.contains("Your license key, also in your email:"))
+            let license = try Licensing.License(product: "finch", email: Licensing.Email("buyer@example.com"), purchase: "cs_test_1", at: Counter.opened)
+            #expect(page.contains("<pre class=\"key\">\(Licensing.Key(signing: license, with: Counter.sandbox))</pre>"))
+            #expect(page.contains("Or open the app's License window and paste the key."))
             #expect(page.contains("<title>Thank you · Seller</title>"))
             #expect(page.contains("Seller · Main Street 1"))
             let list = await site.answer(try Self.request(.get, "/licenses/revoked"))
@@ -115,6 +149,7 @@
             let body = try String(page)
             #expect(page.title == "Refunded")
             #expect(body.contains("refunded"))
+            #expect(body.contains("Questions about the refund? Write to"))
             #expect(body.contains("mailto:help@example.com"))
             #expect(!body.contains("on its way"))
             #expect(!body.contains("resend"))
@@ -138,9 +173,11 @@
             #expect(page.contains("keeps working"))
             #expect(page.contains("href=\"https://pay.example.com/loyal\""))
             #expect(page.contains("Upgrade Finch"))
+            #expect(page.contains("Newer versions need another year of updates."))
             let unsold = try String(Self.site(nil).upgrade("finch"))
             #expect(unsold.contains("keeps working"))
             #expect(unsold.contains("mailto:help@example.com"))
+            #expect(unsold.contains("Newer versions need a new license."))
             #expect(!unsold.contains("pay.example.com"))
         }
 

@@ -31,6 +31,13 @@ import Testing
         }
     }
 
+    @Test func `creators share by name, in whatever order a package lists them`() throws {
+        let pool = Licensing.Pool(percent: 100, packages: [.init(name: "html", creators: [Self.grace, Self.ada])])
+        let parts = try Licensing.Pool.parts(of: 5, over: ["html"], in: pool)
+        #expect(parts.map(\.creator) == [Self.ada, Self.grace])
+        #expect(parts.map(\.amount) == [3, 2])
+    }
+
     @Test func `the largest amount is divided without losing a unit`() throws {
         let most = Cardinal.max
         let parts = try Licensing.Pool.parts(of: most, over: ["html", "json"], in: .init(percent: 100, packages: [.init(name: "html", weight: 10, creators: [Self.ada, Self.grace])]))

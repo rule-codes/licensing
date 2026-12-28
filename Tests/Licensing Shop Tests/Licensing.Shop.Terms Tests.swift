@@ -85,6 +85,9 @@
             #expect(html.contains("border-collapse:separate;border:1px solid"))
             #expect(html.contains("lang=\"en\""))
             #expect(html.contains("content=\"light\""))
+            #expect(html.contains("paste the key below in its License window."))
+            #expect(html.contains("text-align:center\">Your license</p>"))
+            #expect(html.contains("color:#1d2a24\">Need help?</p>"))
             #expect(!html.contains("<img") && !html.contains("src="))
         }
 
@@ -96,6 +99,7 @@
             #expect(html.ranges(of: ">Your license<").isEmpty)
             #expect(html.ranges(of: ">Unlock Finch</a>").count == 2)
             #expect(html.ranges(of: "Updates until").count == 2)
+            #expect(html.ranges(of: "paste the key above in its License window.").count == 2)
         }
 
         @Test func `a heading ends the paragraph above it, and a site written with a slash at its end links the same`() throws {

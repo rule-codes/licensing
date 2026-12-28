@@ -5,5 +5,12 @@
     "claim": "safe",
     "reason": "`index` holds only what `index[key] = groups.count` wrote in this same function, on the line before the `append` that puts a group at that number. `groups` is a local that is only appended to, so every number in `index` stays below `groups.count`.",
     "writer": 10107
+  },
+  {
+    "place": "Sources/Licensing Shop/Email.swift Email::Email.init unrun",
+    "digest": "6bb1d0aa09b1d8f6",
+    "claim": "unreachable",
+    "reason": "The two initializers of Email called here fail for three things only: no recipient, a header field in `additionalHeaders` that the email states itself, and a multipart body without parts or with a parameter it cannot write. This declaration hands over `to: [to]`, no `additionalHeaders`, and always a text and an HTML part without parameters. The initializers are `throws`, so the compiler asks for the `catch`.",
+    "writer": 10131
   }
 ]
