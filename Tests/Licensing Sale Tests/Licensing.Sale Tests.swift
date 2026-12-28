@@ -28,7 +28,7 @@ import Time
         func fail(_ failing: Bool) { self.failing = failing }
     }
 
-    static func paid(_ payment: String = payment, subscription: String? = "sub_1", holder: String? = nil, customer: String? = nil) -> Licensing.Checkout.Event {
+    static func paid(_ payment: String = payment, subscription: String? = "sub_1", holder: String? = nil, customer: String? = nil, intent: String? = nil) -> Licensing.Checkout.Event {
         .paid(
             .init(
                 payment: payment,
@@ -41,7 +41,8 @@ import Time
                 subscription: subscription,
                 test: true,
                 holder: holder,
-                customer: customer
+                customer: customer,
+                intent: intent
             )
         )
     }
@@ -49,6 +50,8 @@ import Time
     static let events: [String: Licensing.Checkout.Event] = [
         "paid": paid(),
         "once": paid("cs_test_once0001", subscription: nil),
+        "intent": paid("cs_test_once0002", subscription: nil, intent: "pi_once"),
+        "unsettled": paid("cs_test_once0003", subscription: nil, intent: "pi_down"),
         "account": paid(holder: "buyer@example.com", customer: "cus_1"),
         "invoice": .received(id: "in_1", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: .eur, test: true),
         "feed": .received(id: "in_2", subscription: "sub_1", amount: 605_000, tax: 105_000, currency: .eur, test: true),
@@ -73,15 +76,19 @@ import Time
             },
             settlement: { input throws(Licensing.Checkout.Failure) in
                 switch input.reference {
-                case .intent(let intent): Licensing.Checkout.Settled(intent: intent, fee: .zero)
-                case .invoice(let invoice): Licensing.Checkout.Settled(intent: "pi_" + invoice, fee: invoice == "in_2" ? 10_000 : .zero)
+                case .intent("pi_down"): throw .unavailable(503)
+                case .intent(let intent): return Licensing.Checkout.Settled(intent: intent, fee: 5_000)
+                case .invoice(let invoice): return Licensing.Checkout.Settled(intent: "pi_" + invoice, fee: invoice == "in_2" ? 10_000 : .zero)
                 }
             }
         )
     }
 
     static func sale(letters: Letters) async throws -> Licensing.Sale {
-        let database = try SQLite.Database()
+        try await sale(letters: letters, over: SQLite.Database())
+    }
+
+    static func sale(letters: Letters, over database: SQLite.Database) async throws -> Licensing.Sale {
         try await Licensing.Schema.migrate(database)
         return Licensing.Sale(
             grants: Licensing.Grants(database),
@@ -356,11 +363,11 @@ import Time
         }
     }
 
-    static func payouts(_ ledger: Ledger) -> Licensing.Payouts {
+    static func payouts(_ ledger: Ledger, ready: Bool = true) -> Licensing.Payouts {
         Licensing.Payouts(
             open: { _ throws(Licensing.Payout.Failure) in "acct_1" },
             onboard: { _ throws(Licensing.Payout.Failure) in "https://pay.example/onboard" },
-            ready: { _ throws(Licensing.Payout.Failure) in true },
+            ready: { _ throws(Licensing.Payout.Failure) in ready },
             pay: { input throws(Licensing.Payout.Failure) in await ledger.record(input.payout) }
         )
     }
@@ -566,5 +573,84 @@ import Time
         }
         #expect(try await taken(Self.january).isEmpty)
         #expect(try await taken(Self.february) == [50_000])
+    }
+
+    @Test func `a licence paid once carries the fee of its payment, and waits for it while the checkout does not answer`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("intent"))
+        #expect(try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000)).map(\.receipt.fee) == [5_000])
+        await #expect(throws: Licensing.Sale.Failure.unavailable) { try await sale.receive(Self.delivery("unsettled")) }
+        #expect(try await sale.grants.receipts(from: Self.at(0), until: Self.at(2_000_000_000)).count == 1)
+    }
+
+    @Test func `a refund of a payment that was never divided takes nothing from a creator`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: .eur, moment: Self.at(1_800_000_500), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        #expect(try await Licensing.Sale.refunds(for: Self.ada, from: Self.january.from, until: Self.january.until, by: Self.pool, mode: .test, in: sale).isEmpty)
+    }
+
+    @Test func `income above any amount gives no payout, and leaves no refund to carry`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        for id in ["in_a", "in_b", "in_c"] {
+            _ = try await sale.grants.received(
+                receipt: .init(id: id, payment: nil, subscription: "sub_1", amount: Cardinal(UInt(Int.max)), tax: 0, currency: .eur, moment: Self.at(1_800_000_000), test: true)
+            )
+        }
+        let whole = Licensing.Pool(percent: 100, packages: Self.pool.packages)
+        await #expect(throws: Licensing.Unavailable()) { try await Licensing.Sale.payouts(for: Self.ada, in: Self.january, by: whole, mode: .test, in: sale) }
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_a", amount: 100, currency: .eur, moment: Self.at(1_800_000_500), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        await #expect(throws: Licensing.Unavailable()) {
+            try await Licensing.Sale.refunds(for: Self.ada, from: Self.february.from, until: Self.february.until, by: whole, mode: .test, in: sale)
+        }
+    }
+
+    @Test func `a refund after the years of four digits belongs to no period`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let refund = Licensing.Refund(id: "re_1", receipt: "in_1", amount: 100_000, currency: .eur, moment: Self.at(253_402_300_800), test: true)
+        #expect(try await Licensing.Sale.refund(refund, in: sale))
+        await #expect(throws: Licensing.Unavailable()) {
+            try await Licensing.Sale.refunds(for: Self.ada, from: Self.at(253_402_300_801), until: Self.at(253_402_300_900), by: Self.pool, mode: .test, in: sale)
+        }
+    }
+
+    @Test func `nothing is paid to a creator who is owed nothing or whose account is not ready`() async throws {
+        let sale = try await Self.sale(letters: Letters())
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        let ledger = Ledger()
+        let unready = Self.payouts(ledger, ready: false)
+        #expect(try await Licensing.Sale.pay(Self.grace, to: "acct_1", in: Self.january, by: Self.pool, mode: .test, over: unready, in: sale).isEmpty)
+        await #expect(throws: Licensing.Payout.Failure.unready) {
+            try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: Self.january, by: Self.pool, mode: .test, over: unready, in: sale)
+        }
+        #expect(await ledger.paid.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("DROP TABLE \"rhythms\"", 0), ("DROP TABLE \"payouts\"", 0),
+        ("CREATE TRIGGER \"full\" BEFORE INSERT ON \"payouts\" BEGIN SELECT RAISE(ABORT, 'full'); END", 1),
+    ])
+    func `a payout run stops where the store no longer answers`(fault: String, paid: Int) async throws {
+        let database = try SQLite.Database()
+        let sale = try await Self.sale(letters: Letters(), over: database)
+        _ = try await sale.receive(Self.delivery("paid"))
+        try await sale.grants.depends(payment: Self.payment, dependencies: ["html"], moment: Self.at(1_800_000_000))
+        _ = try await sale.receive(Self.delivery("invoice"))
+        try await database.spoil(with: fault)
+        let ledger = Ledger()
+        await #expect(throws: Licensing.Payout.Failure.unavailable(0)) {
+            try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: Self.january, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
+        }
+        #expect(await ledger.paid.count == paid)
     }
 }

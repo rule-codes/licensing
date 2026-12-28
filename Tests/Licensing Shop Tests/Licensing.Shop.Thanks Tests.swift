@@ -73,5 +73,20 @@
             #expect(try await shop.thanks(longest + "x", from: "192.0.2.1") == .unknown)
             #expect(counter.lookups == [longest])
         }
+
+        @Test func `a purchase whose license cannot be shown is told so, or pointed to its email`() async throws {
+            let counter = Counter([.of("cs_test_other", offer: "link_other"), .of("cs_test_ninth", offer: "link_ninth")])
+            let shop = counter.shop(others: [Counter.ninth])
+            #expect(try await shop.thanks("cs_test_other", from: "192.0.2.1") == .unknown)
+            #expect(try await shop.thanks("cs_test_ninth", from: "192.0.2.1") == .mailed)
+            counter.down = true
+            await #expect(throws: Licensing.Shop.Failure.provider(.unavailable(503))) { try await shop.thanks("cs_test_other", from: "192.0.2.1") }
+        }
+
+        @Test func `a license unlocks only with the key of its mode, and names a product no longer sold by its id`() throws {
+            let license = try Licensing.License(product: "wren", email: Licensing.Email("buyer@example.com"), purchase: "cs_test_1", at: Counter.opened)
+            #expect(Licensing.Shop.Unlock(license, mode: .test, in: Counter().shop(test: nil)) == nil)
+            #expect(try #require(Licensing.Shop.Unlock(license, mode: .test, in: Counter().shop())).name == "wren")
+        }
     }
 #endif

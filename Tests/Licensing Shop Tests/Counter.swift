@@ -33,6 +33,7 @@
             var sent: [Email] = []
             var failing: Set<String> = []
             var unmarkable = false
+            var down = false
             var log: [String] = []
             var now = Counter.opened
         }
@@ -50,6 +51,11 @@
         var unmarkable: Bool {
             get { state.withLock { $0.unmarkable } }
             set { state.withLock { $0.unmarkable = newValue } }
+        }
+
+        var down: Bool {
+            get { state.withLock { $0.down } }
+            set { state.withLock { $0.down = newValue } }
         }
 
         var now: Time.Instant {
@@ -101,7 +107,14 @@
             )
         }
 
+        static let ninth = Licensing.Shop.Product(id: "9finch", name: "Ninth", offers: ["link_ninth"])
+
         func advance(_ seconds: Int) { state.withLock { $0.now = $0.now.advanced(by: .seconds(seconds)) } }
+
+        private func answer<Answer: Sendable>(_ read: (State) -> Answer) throws(Licensing.Checkout.Failure) -> Answer {
+            guard let answer = state.withLock({ $0.down ? nil : read($0) }) else { throw .unavailable(503) }
+            return answer
+        }
 
         func account(_ mode: Licensing.Mode) -> Licensing.Shop.Account {
             let prefix = mode == .live ? "cs_live_" : "cs_test_"
@@ -119,20 +132,20 @@
                         default: return .other(claimed)
                         }
                     },
-                    bought: { input in self.state.withLock { $0.bought.filter { $0.email?.written.lowercased() == input.email.written.lowercased() } } },
-                    find: { input in
+                    bought: { input throws(Licensing.Checkout.Failure) in try self.answer { $0.bought.filter { $0.email?.written.lowercased() == input.email.written.lowercased() } } },
+                    find: { input throws(Licensing.Checkout.Failure) in
                         self.state.withLock { $0.lookups.append(input.id) }
-                        return self.state.withLock { $0.bought.first { $0.id == input.id } }
+                        return try self.answer { $0.bought.first { $0.id == input.id } }
                     },
-                    mailed: { input in self.state.withLock { $0.marked.contains(input.id) } },
+                    mailed: { input throws(Licensing.Checkout.Failure) in try self.answer { $0.marked.contains(input.id) } },
                     mark: { input throws(Licensing.Checkout.Failure) in
                         if self.state.withLock({ $0.unmarkable }) { throw .unavailable(403) }
                         _ = self.state.withLock { $0.marked.insert(input.id) }
                     },
-                    all: { _ in self.state.withLock { $0.bought } },
-                    refunded: { _ in
+                    all: { _ throws(Licensing.Checkout.Failure) in try self.answer { $0.bought } },
+                    refunded: { _ throws(Licensing.Checkout.Failure) in
                         self.state.withLock { $0.reads += 1 }
-                        return self.state.withLock { $0.refunded.filter { $0.hasPrefix(prefix) } }
+                        return try self.answer { $0.refunded.filter { $0.hasPrefix(prefix) } }
                     }
                 ),
                 names: { $0.hasPrefix(prefix) }
@@ -143,12 +156,13 @@
             modes: [Licensing.Mode] = [.live, .test],
             testers: Set<String> = ["@example.com"],
             live: IETF.RFC.`8032`.Ed25519.PrivateKey = Counter.live,
+            test: IETF.RFC.`8032`.Ed25519.PrivateKey? = Counter.sandbox,
             terms: Licensing.Shop.Terms? = nil,
             others: [Licensing.Shop.Product] = []
         ) -> Licensing.Shop {
             Licensing.Shop(
                 catalogue: Self.catalogue(terms: terms, others: others),
-                signers: .init(live: live, test: Self.sandbox),
+                signers: .init(live: live, test: test),
                 accounts: Dictionary(uniqueKeysWithValues: modes.map { ($0, account($0)) }),
                 testers: .init(testers),
                 mail: Mail.Sender(

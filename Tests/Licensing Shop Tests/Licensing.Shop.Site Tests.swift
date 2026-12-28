@@ -143,5 +143,53 @@
             #expect(unsold.contains("mailto:help@example.com"))
             #expect(!unsold.contains("pay.example.com"))
         }
+
+        @Test func `the webhook logs what came of each delivery it answers ok`() async throws {
+            let counter = Counter([.of("cs_test_1")])
+            let site = try Self.site(counter.shop())
+            for body in ["bought cs_test_1", "bought cs_test_1", "invoiced cs_test_1", "returned cs_test_1"] {
+                let answer = await site.answer(try Self.request(.post, "/licenses/provider/webhook", headers: [("Provider-Signature", "test")], body: body))
+                #expect(answer?.status == .ok)
+            }
+            #expect(await site.answer(try Self.request(.post, "/licenses/provider/webhook"))?.status == .badRequest)
+            #expect(
+                counter.log == [
+                    "webhook: license sent", "webhook: already sent for this purchase", "webhook: a refund or dispute; the revoked list is read again",
+                    "webhook: refused, no account signed it",
+                ]
+            )
+        }
+
+        @Test func `while the provider does not answer there is no revoked list, a buyer is told no more than before, and the log says why`() async throws {
+            let counter = Counter([.of("cs_test_1")])
+            let site = try Self.site(counter.shop())
+            counter.down = true
+            let list = await site.answer(try Self.request(.get, "/licenses/revoked"))
+            #expect(list?.status == .serviceUnavailable)
+            #expect(Self.text(list) == "unavailable\n")
+            #expect(Self.text(await site.answer(try Self.request(.get, "/licenses/thanks?session_id=cs_test_1"))).contains("could not look up"))
+            let resent = site.resend(try Self.request(.post, "/licenses/resend", body: "email=buyer@example.com"))
+            await resent.sending?.value
+            #expect(resent.response.status == .ok)
+            #expect(
+                counter.log == [
+                    "revoked list failed: the payment provider answered 503", "thanks lookup failed: the payment provider answered 503",
+                    "resend failed: the payment provider answered 503",
+                ]
+            )
+        }
+
+        @Test func `a request that leaves something out is answered as one that names nothing`() async throws {
+            let counter = Counter([.of("cs_test_1")])
+            let site = try Self.site(counter.shop())
+            #expect(await site.answer(.init(method: .options, target: .asterisk, headers: [], content: nil)) == nil)
+            for body in ["", "name=buyer"] {
+                let resent = site.resend(try Self.request(.post, "/licenses/resend", body: body))
+                await resent.sending?.value
+                #expect(resent.response.status == .ok)
+            }
+            #expect(counter.sent.isEmpty)
+            #expect(Self.text(await site.answer(try Self.request(.get, "/licenses/upgrade"))).contains("The version of the app you have"))
+        }
     }
 #endif

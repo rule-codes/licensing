@@ -41,6 +41,10 @@ import Time
             readings.append(reading)
             if down { throw .unavailable(503) }
         }
+        func manage(_ customer: Swift.String) throws(Licensing.Checkout.Failure) -> Swift.String {
+            if down { throw .unavailable(503) }
+            return "https://pay.example/manage/" + customer
+        }
         func fail(_ down: Bool) { self.down = down }
     }
 
@@ -64,14 +68,17 @@ import Time
     }
 
     static func metering(acts: Acts = Acts(), asked: Asked = Asked()) async throws -> Licensing.Metering {
-        let database = try SQLite.Database()
+        try await metering(acts: acts, asked: asked, over: SQLite.Database())
+    }
+
+    static func metering(acts: Acts = Acts(), asked: Asked = Asked(), over database: SQLite.Database) async throws -> Licensing.Metering {
         try await Licensing.Schema.migrate(database)
         return Licensing.Metering(
             subscriptions: Licensing.Subscriptions(database),
             meter: Licensing.Meter(
                 open: { input throws(Licensing.Checkout.Failure) in try await asked.open(input.offer) },
                 report: { input throws(Licensing.Checkout.Failure) in try await asked.report(input.reading) },
-                manage: { input throws(Licensing.Checkout.Failure) in "https://pay.example/manage/" + input.customer },
+                manage: { input throws(Licensing.Checkout.Failure) in try await asked.manage(input.customer) },
                 read: { input throws(Licensing.Checkout.Failure) in try event(input.delivery) }
             ),
             price: "price_1",
@@ -199,5 +206,31 @@ import Time
         #expect(Licensing.Usage.Day(containing: Self.at(86_399)).number == 0)
         #expect(Licensing.Usage.Day(containing: Self.at(86_400)).number == 1)
         #expect(Licensing.Usage.Day(containing: Self.at(-1)).number == -1)
+    }
+
+    @Test func `an account cannot be managed while the meter or the store does not answer`() async throws {
+        let (asked, database) = (Asked(), try SQLite.Database())
+        let metering = try await Self.metering(asked: asked, over: database)
+        _ = try await metering.receive(Self.delivery("start sub_1"))
+        await asked.fail(true)
+        await #expect(throws: Licensing.Metering.Failure.unavailable) { try await metering.manage(holder: "account-7", back: "https://example.com/account") }
+        await asked.fail(false)
+        try await database.spoil(with: "DROP TABLE \"subscriptions\"")
+        await #expect(throws: Licensing.Metering.Failure.unavailable) { try await metering.manage(holder: "account-7", back: "https://example.com/account") }
+        await #expect(throws: Licensing.Metering.Failure.unavailable) { try await metering.running(holder: "account-7") }
+    }
+
+    @Test(arguments: [
+        ("DROP TABLE \"usage\"", 0), ("CREATE TRIGGER \"full\" BEFORE UPDATE ON \"usage\" BEGIN SELECT RAISE(ABORT, 'full'); END", 1),
+    ])
+    func `a day the store cannot keep or mark as sent is not reported as sent`(fault: String, readings: Int) async throws {
+        let (asked, database) = (Asked(), try SQLite.Database())
+        let metering = try await Self.metering(asked: asked, over: database)
+        _ = try await metering.receive(Self.delivery("start sub_1"))
+        try await database.spoil(with: fault)
+        await #expect(throws: Licensing.Metering.Failure.unavailable) {
+            try await metering.report(.init(holder: "account-7", day: Self.day, units: 42), at: Self.at(1_800_090_000))
+        }
+        #expect(await asked.readings.count == readings)
     }
 }

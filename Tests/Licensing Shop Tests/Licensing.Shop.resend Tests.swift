@@ -133,5 +133,14 @@
             try await shop.resend(Self.buyer, from: "192.0.2.1")
             #expect(counter.sent.count == 1)
         }
+
+        @Test func `a resend asks only the accounts there are, and fails when one does not answer`() async throws {
+            let counter = Counter([.of("cs_test_1"), .of("cs_live_1")])
+            try await counter.shop(modes: [.live]).resend(Self.buyer, from: "192.0.2.1")
+            #expect(try #require(counter.sent.first).keys.count == 1)
+            counter.down = true
+            await #expect(throws: Licensing.Shop.Failure.provider(.unavailable(503))) { try await counter.shop().resend(Self.buyer, from: "192.0.2.1") }
+            #expect(counter.sent.count == 1)
+        }
     }
 #endif

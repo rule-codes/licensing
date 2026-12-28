@@ -31,5 +31,11 @@
             _ = try await shop.revocations()
             #expect(counter.reads == 3)
         }
+
+        @Test func `there is no list while an account does not answer`() async {
+            let counter = Counter()
+            counter.down = true
+            await #expect(throws: Licensing.Shop.Failure.provider(.unavailable(503))) { try await counter.shop().revocations() }
+        }
     }
 #endif

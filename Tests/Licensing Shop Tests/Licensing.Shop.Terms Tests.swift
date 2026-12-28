@@ -52,6 +52,7 @@
 
         @Test func `terms without a date are refused`() {
             #expect(Licensing.Shop.Terms(markdown: "# Terms\n\nText.", site: Counter.uri("https://example.com")) == nil)
+            #expect(Licensing.Shop.Terms(markdown: "<p class=\"meta\">Finch</p>\n\nText.", site: Counter.uri("https://example.com")) == nil)
         }
 
         @Test func `the terms in HTML keep their headings and links, escaped`() throws {
@@ -94,6 +95,23 @@
             #expect(html.ranges(of: ">Your license<").isEmpty)
             #expect(html.ranges(of: ">Unlock Finch</a>").count == 2)
             #expect(html.ranges(of: "Updates until").count == 2)
+        }
+
+        @Test func `a heading ends the paragraph above it, and a site written with a slash at its end links the same`() throws {
+            let terms = try #require(Licensing.Shop.Terms(markdown: Self.markdown + "\nIt is yours.\n## Refunds\nSee [Refunds](/refunds/).", site: Counter.uri("https://example.com/")))
+            #expect(
+                terms.blocks.suffix(4) == [
+                    .heading("License"), .paragraph("A license is for one person. It is yours."),
+                    .heading("Refunds"), .paragraph("See [Refunds](https://example.com/refunds/)."),
+                ]
+            )
+        }
+
+        @Test func `a download in the email is shown without its scheme`() async throws {
+            let wren = Licensing.Shop.Product(id: "wren", name: "Wren", offers: ["link_wren"], download: Counter.uri("https://example.com/wren.dmg"))
+            let counter = Counter([.of("cs_test_1", offer: "link_wren")])
+            #expect(try await counter.shop(others: [wren]).deliver("bought cs_test_1", signed: "test") == .sent)
+            #expect(try #require(counter.sent.first).html.contains(">example.com/wren.dmg</a>"))
         }
     }
 #endif

@@ -53,5 +53,11 @@
             await #expect(throws: Licensing.Shop.Gift.Refusal.unsigned) { try await counter.shop().give("finch", to: Licensing.Email("press@example.org")) }
             #expect(counter.sent.isEmpty)
         }
+
+        @Test func `a product whose name cannot start a link to its app gets no license by gift`() async {
+            let counter = Counter()
+            await #expect(throws: Licensing.Shop.Gift.Refusal.unsigned) { try await counter.shop(others: [Counter.ninth]).give("9finch", to: Licensing.Email("press@example.org")) }
+            #expect(counter.sent.isEmpty)
+        }
     }
 #endif

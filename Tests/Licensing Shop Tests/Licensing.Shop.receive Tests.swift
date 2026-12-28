@@ -121,6 +121,7 @@
             for refused in ["x@evilexample.com", "x@example.com.evil", "a@b@example.com", "example.com", "@example.com", "other@example.org"] {
                 #expect(!testers.admits(.of("cs_test_1", refused)))
             }
+            #expect(!testers.admits(.of("cs_test_1", nil)))
             #expect(testers.admits(.of("cs_live_1", "buyer@example.net")))
             let counter = Counter([.of("cs_test_1", "buyer@example.net")])
             #expect(try await counter.shop().deliver("bought cs_test_1", signed: "test") == .ignored)
@@ -130,6 +131,7 @@
         @Test func `a failure is named by service and status, never by what it carries`() {
             #expect("\(Licensing.Shop.Failure.provider(.unavailable(403)))" == "the payment provider answered 403")
             #expect("\(Licensing.Shop.Failure.provider(.unavailable(0)))" == "the payment provider did not answer")
+            #expect("\(Licensing.Shop.Failure.provider(.forged))" == "the payment provider did not sign this")
             #expect("\(Licensing.Shop.Failure.mail(.refused(reason: "no buyer@example.com")))" == "the mail service refused the letter")
         }
 
@@ -137,6 +139,16 @@
             let counter = Counter()
             #expect(counter.shop().license(for: .of("cs_live_1", created: Time.Instant(secondsSinceUnixEpoch: .max))) == nil)
             #expect(counter.log == ["a paid purchase was made at a time without a four-digit year: no license issued"])
+        }
+
+        @Test func `a purchase is not emailed while its account does not say whether it was, and is at the next delivery`() async throws {
+            let counter = Counter([.of("cs_test_1")])
+            let shop = counter.shop()
+            counter.down = true
+            await #expect(throws: Licensing.Shop.Failure.provider(.unavailable(503))) { try await shop.deliver("bought cs_test_1", signed: "test") }
+            #expect(counter.sent.isEmpty)
+            counter.down = false
+            #expect(try await shop.deliver("bought cs_test_1", signed: "test") == .sent)
         }
     }
 #endif

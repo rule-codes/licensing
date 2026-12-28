@@ -59,5 +59,13 @@
             #expect(try await counter.shop().reissue(.live, letters: .sent)?.unsent == ["two@example.org"])
             #expect(counter.sent.count == 1)
         }
+
+        @Test func `a provider that does not answer stops the reissue, and a license that cannot be opened is not counted`() async throws {
+            let counter = Counter([.of("cs_live_a", "one@example.org"), .of("cs_live_b", "two@example.org", offer: "link_ninth")])
+            #expect(try await counter.shop(others: [Counter.ninth]).reissue(.live, letters: .counted) == .init(addresses: 1, licenses: 1))
+            counter.down = true
+            await #expect(throws: Licensing.Shop.Failure.provider(.unavailable(503))) { try await counter.shop().reissue(.live, letters: .sent) }
+            #expect(counter.sent.isEmpty)
+        }
     }
 #endif

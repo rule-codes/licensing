@@ -222,4 +222,23 @@ import Time
             await #expect(throws: Licensing.Unavailable.self) { try await call() }
         }
     }
+
+    @Test func `an empty list, or one for a payment nobody made, divides nothing`() async throws {
+        let grants = try await Self.grants()
+        _ = try await grants.record(grant: Self.grant("a", since: 100))
+        _ = try await grants.received(receipt: Self.receipt("in_1"))
+        try await grants.depends(payment: "a", dependencies: [], moment: Self.at(300))
+        try await grants.depends(payment: "nobody", dependencies: ["html"], moment: Self.at(300))
+        #expect(try await grants.receipts(from: Self.at(0), until: Self.at(400)).map(\.divided) == [nil])
+        #expect(try await grants.grant(payment: "nobody") == nil)
+    }
+
+    @Test func `a grant stored in no currency there is does not read`() async throws {
+        let database = try SQLite.Database()
+        try await Licensing.Schema.migrate(database)
+        let grants = Licensing.Grants(database)
+        _ = try await grants.record(grant: Self.grant("a", since: 100))
+        try await database.spoil(with: "UPDATE \"grants\" SET \"currency\" = 'euros'")
+        await #expect(throws: Licensing.Unavailable()) { try await grants.grant(payment: "a") }
+    }
 }

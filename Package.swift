@@ -298,6 +298,8 @@ let package = Package(
                 .target(name: "Licensing Store"),
                 .target(name: "Licensing Sale"),
                 .product(name: "ISO 4217", package: "iso-4217"),
+                .product(name: "ISO 9075-2", package: "iso-9075-2"),
+                .product(name: "ISO 9075-3", package: "iso-9075-3"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "SQLite", package: "sqlite"),
@@ -320,6 +322,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "Email", package: "email"),
                 .product(name: "IETF RFC 6531", package: "ietf-rfc-6531"),
+                .product(name: "Package", package: "package"),
                 .product(name: "Version", package: "version"),
             ]
         ),

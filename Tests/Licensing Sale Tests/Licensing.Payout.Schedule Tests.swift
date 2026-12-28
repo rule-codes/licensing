@@ -110,4 +110,23 @@ import Time
         try await sale.grants.choose(creator: Sales.ada, rhythm: .yearly, moment: Sales.at(Self.february))
         #expect(try await sale.grants.schedule(creator: Sales.ada).changes == [.init(rhythm: .yearly, since: Sales.at(0))])
     }
+
+    @Test(arguments: ["rhythms", "receipts"]) func `no invoice is recorded while the store does not answer`(table: String) async throws {
+        let database = try SQLite.Database()
+        let sale = try await Sales.sale(letters: Sales.Letters(), over: database)
+        try await sale.grants.choose(creator: Sales.ada, rhythm: .quarterly, moment: Sales.at(Self.february))
+        try await database.spoil(with: "DROP TABLE \"\(table)\"")
+        let quarter = Licensing.Payout.Period(from: Sales.at(Self.january), until: Sales.at(Self.april))
+        await #expect(throws: Licensing.Payout.Invoice.Failure.unavailable) {
+            try await Licensing.Sale.invoiced(Sales.ada, in: quarter, reference: "2027-001", by: Sales.pool, mode: .test, at: Sales.at(Self.may), in: sale)
+        }
+    }
+
+    @Test func `no invoice is recorded for a period before the years of four digits`() async throws {
+        let sale = try await Self.paying()
+        let period = Licensing.Payout.Period(from: Sales.at(.min), until: Sales.at(Self.january))
+        await #expect(throws: Licensing.Payout.Invoice.Failure.unavailable) {
+            try await Licensing.Sale.invoiced(Sales.ada, in: period, reference: "2027-001", by: Sales.pool, mode: .test, at: Sales.at(Self.april), in: sale)
+        }
+    }
 }
