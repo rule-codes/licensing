@@ -16,7 +16,7 @@
 
     extension Licensing.Shop.Terms {
         public init?(markdown: String, site: IETF.RFC.`3986`.URI) {
-            var lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)[...]
+            var lines = ArraySlice(markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init))
             if lines.first == "---" {
                 let end = lines.dropFirst().drop { $0 != "---" }
                 if !end.isEmpty { lines = end.dropFirst() }
