@@ -3,12 +3,13 @@
     import CSS
     import Email
     import Email_HTML_Rendering
-    import HTML
+    public import HTML
     import ISO_8601_1
     import Licensing
 
     extension Licensing.Shop.Letter {
-        struct View: Sendable {
+        /// The email of a purchase: the licences and what to do with them.
+        public struct View: Sendable {
             let opening: String
             let question: String
             let cards: [Card]
@@ -126,7 +127,8 @@
     }
 
     extension Licensing.Shop.Letter.View {
-        static func table(@HTML.Builder _ rows: () -> some HTML.View) -> some HTML.View {
+        /// A table that lays out a letter: full width, no spacing, and read as no table.
+        public static func table(@HTML.Builder _ rows: () -> some HTML.View) -> some HTML.View {
             HTML.table { rows() }
                 .attribute("role", "presentation")
                 .attribute("width", "100%")
