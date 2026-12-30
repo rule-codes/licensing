@@ -8,7 +8,6 @@
     import Licensing
 
     extension Licensing.Shop.Letter {
-        /// The email of a purchase: the licences and what to do with them.
         public struct View: Sendable {
             let opening: String
             let question: String
@@ -127,7 +126,6 @@
     }
 
     extension Licensing.Shop.Letter.View {
-        /// A table that lays out a letter: full width, no spacing, and read as no table.
         public static func table(@HTML.Builder _ rows: () -> some HTML.View) -> some HTML.View {
             HTML.table { rows() }
                 .attribute("role", "presentation")
