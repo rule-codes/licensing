@@ -5,7 +5,7 @@
     import Email_HTML_Rendering
     public import HTML
     import ISO_8601_1
-    import Licensing
+    public import Licensing
 
     extension Licensing.Shop.Letter {
         public struct View: Sendable {
