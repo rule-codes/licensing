@@ -68,10 +68,10 @@ extension Licensing.Receipt {
     }
 
     public func refund(returning total: Cardinal, after earlier: [Licensing.Refund], at moment: Time.Instant) throws(Cardinal.Error) -> Licensing.Refund? {
-        let returned = try Licensing.sum(earlier.lazy.map(\.amount))
+        let returned = try Licensing.sum(earlier.lazy.map({ $0.amount }))
         let reached = Swift.min(total, amount)
         guard reached > returned else { return nil }
-        let taxed = try Licensing.sum(earlier.lazy.map(\.tax))
+        let taxed = try Licensing.sum(earlier.lazy.map({ $0.tax }))
         let owed = try Licensing.portion(of: tax, reached, over: amount).share
         return Licensing.Refund(
             id: "\(id):\(reached)",

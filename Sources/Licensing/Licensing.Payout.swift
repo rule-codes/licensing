@@ -24,15 +24,15 @@ extension Licensing.Payout {
         mode: Licensing.Mode = .live
     ) throws(Cardinal.Error) -> [Self] {
         let mine = shares.filter { $0.part.creator == creator }
-        let grouped = Swift.Dictionary(grouping: mine, by: \.currency)
+        let grouped = Swift.Dictionary(grouping: mine, by: { $0.currency })
         let refunded = Swift.Dictionary(
             grouping: refunds.filter { $0.part.creator == creator },
-            by: \.currency
+            by: { $0.currency }
         )
         var payouts: [Self] = []
         for (currency, held) in grouped.sorted(by: { $0.key.value < $1.key.value }) {
-            let gross = try Licensing.sum(held.lazy.map(\.part.amount))
-            let returned = try Licensing.sum((refunded[currency] ?? []).lazy.map(\.part.amount))
+            let gross = try Licensing.sum(held.lazy.map({ $0.part.amount }))
+            let returned = try Licensing.sum((refunded[currency] ?? []).lazy.map({ $0.part.amount }))
             let amount = gross.subtract.saturating(returned)
             guard amount > .zero else { continue }
             payouts.append(Self(creator: creator, period: period, currency: currency, amount: amount, shares: held, test: mode == .test))

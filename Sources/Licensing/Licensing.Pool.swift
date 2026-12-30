@@ -21,7 +21,7 @@ extension Licensing.Pool {
         guard total > .zero, !names.isEmpty else { return [] }
         let known = pool.packages.reduce(into: [Swift.String: Package]()) { $0[$1.name] = $1 }
         let packages = names.map { known[$0] ?? Package(name: $0, creators: []) }
-        let shares = try divide(total, by: packages.lazy.map(\.weight))
+        let shares = try divide(total, by: packages.lazy.map({ $0.weight }))
         var parts: [Part] = []
         for (package, share) in zip(packages, shares) where share > .zero {
             if package.creators.isEmpty {
@@ -44,8 +44,8 @@ extension Licensing.Pool {
             let (share, rest) = try Licensing.portion(of: amount, weight, over: sum)
             return (index, share, rest)
         }
-        let left = sum > .zero ? amount.subtract.saturating(try Licensing.sum(portions.lazy.map(\.share))) : .zero
-        guard let last = portions.sorted(by: leads).prefix(left).last else { return portions.map(\.share) }
+        let left = sum > .zero ? amount.subtract.saturating(try Licensing.sum(portions.lazy.map({ $0.share }))) : .zero
+        guard let last = portions.sorted(by: leads).prefix(left).last else { return portions.map({ $0.share }) }
         return portions.map { leads(last, $0) ? $0.share : $0.share.add.saturating(.one) }
     }
 

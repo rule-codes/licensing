@@ -73,7 +73,7 @@ extension Licensing {
 
 extension Licensing.Configuration {
     static func key(_ base64: String) throws(Refusal) -> IETF.RFC.`8032`.Ed25519.PublicKey {
-        guard let raw = IETF.RFC.`4648`.Base64.decode(base64)?.map(\.bitPattern) else { throw .key(base64) }
+        guard let raw = IETF.RFC.`4648`.Base64.decode(base64)?.map({ $0.bitPattern }) else { throw .key(base64) }
         do throws(IETF.RFC.`8032`.Ed25519.Error) {
             return try IETF.RFC.`8032`.Ed25519.PublicKey(rawRepresentation: raw)
         } catch {

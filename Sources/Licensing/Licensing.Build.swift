@@ -45,7 +45,7 @@ extension Licensing.Build: Comparable {
 extension Licensing.Build: CustomStringConvertible {
     public var description: String {
         let days = features == release ? [features] : [features, release]
-        let digits = days.map(\.basic).joined(separator: ".")
+        let digits = days.map({ $0.basic }).joined(separator: ".")
         return rebuild > 0 ? "\(digits).\(rebuild)" : digits
     }
 }

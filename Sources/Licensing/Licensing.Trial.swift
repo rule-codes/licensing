@@ -16,7 +16,7 @@ extension Licensing {
         }
 
         init?(text: String) {
-            let fields = text.split(whereSeparator: \.isWhitespace).map { Self.seconds($0) }
+            let fields = text.split(whereSeparator: { $0.isWhitespace }).map { Self.seconds($0) }
             guard [1, 2, 4].contains(fields.count), let first = fields.first, let start = first, let seen = fields.count == 1 ? start : fields[1],
                 [start, seen].allSatisfy({ $0 > 1_577_836_800 && $0 < 4_102_444_800 }), start <= seen
             else { return nil }
@@ -37,18 +37,18 @@ extension Licensing {
 extension Licensing.Trial {
     public static func reconcile(_ records: [String?], now: Time.Instant) -> Self {
         let kept = records.compactMap { $0.flatMap(Self.init(text:)) }.filter { $0.start <= now }
-        guard let start = kept.lazy.map(\.start).min() else { return Self(start: now, seen: now) }
+        guard let start = kept.lazy.map({ $0.start }).min() else { return Self(start: now, seen: now) }
         return Self(
             start: start,
-            seen: kept.lazy.map(\.seen).reduce(now, max),
-            used: kept.lazy.map(\.used).reduce(.zero, max),
-            day: kept.lazy.compactMap(\.day).max()
+            seen: kept.lazy.map({ $0.seen }).reduce(now, max),
+            used: kept.lazy.map({ $0.used }).reduce(.zero, max),
+            day: kept.lazy.compactMap({ $0.day }).max()
         )
     }
 
     static func seconds(_ field: Substring) -> Int64? {
         let parts = field.split(separator: ".", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count), parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) })
+        guard (1...2).contains(parts.count), parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy({ $0.isASCII }) && $0.allSatisfy({ $0.isNumber }) })
         else { return nil }
         return Int64(parts[0])
     }

@@ -50,11 +50,11 @@ extension Licensing.Key {
 
     static func base64url(_ bytes: [UInt8]) -> String {
         let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(bitPattern:)), padding: .omitted)
-        return String(decoding: codes.map(\.underlying), as: UTF8.self)
+        return String(decoding: codes.map({ $0.underlying }), as: UTF8.self)
     }
 
     static func bytes(base64url text: Substring) -> [UInt8]? {
         let urlSafe = String(text.map { $0 == "+" ? "-" : $0 == "/" ? "_" : $0 })
-        return IETF.RFC.`4648`.Base64.URL.decode(urlSafe)?.map(\.bitPattern)
+        return IETF.RFC.`4648`.Base64.URL.decode(urlSafe)?.map({ $0.bitPattern })
     }
 }
