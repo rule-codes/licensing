@@ -1,5 +1,5 @@
 extension Licensing.Payout {
-    public enum Failure: Swift.Error, Swift.Sendable, Swift.Equatable {
+    public enum Failure: Swift.Error, Swift.Equatable {
         case unready
         case malformed
         case unavailable(Swift.Int)

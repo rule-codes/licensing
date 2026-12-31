@@ -3,7 +3,7 @@
     public import Package
 
     extension Licensing.Shop.Gift {
-        public enum Refusal: Swift.Error, Hashable, Sendable {
+        public enum Refusal: Swift.Error, Hashable {
             case product(Package.Product.Name)
             case address(String)
             case unsigned

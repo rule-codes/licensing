@@ -3,7 +3,7 @@
     public import Mail
 
     extension Licensing.Shop {
-        public enum Failure: Swift.Error, Hashable, Sendable {
+        public enum Failure: Swift.Error, Hashable {
             case provider(Licensing.Checkout.Failure)
             case mail(Mail.Undelivered)
         }

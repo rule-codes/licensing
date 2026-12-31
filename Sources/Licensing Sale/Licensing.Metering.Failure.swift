@@ -1,7 +1,7 @@
 public import Licensing
 
 extension Licensing.Metering {
-    public enum Failure: Swift.Error, Swift.Sendable, Swift.Equatable {
+    public enum Failure: Swift.Error, Swift.Equatable {
         case forged
         case malformed
         case unavailable

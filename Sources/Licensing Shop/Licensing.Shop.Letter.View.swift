@@ -8,7 +8,7 @@
     public import Licensing
 
     extension Licensing.Shop.Letter {
-        public struct View: Sendable {
+        public struct View: Sendable, Hashable {
             let opening: String
             let question: String
             let cards: [Card]
