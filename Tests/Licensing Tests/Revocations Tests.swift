@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_3986
 import IETF_RFC_8032
 import Licensing
@@ -78,8 +79,8 @@ import Version
 
     @Test func `a signed text that is no JSON, or names a purchase by anything but text, is malformed`() {
         for text in ["{", #"{"issued":1,"kind":"revocations","purchases":[1]}"#, #"{"issued":1,"kind":"other","purchases":[]}"#] {
-            let payload = Array(text.utf8)
-            let signed = Licensing.Key(payload: payload, signature: Self.live.signature(for: payload).rawRepresentation).description
+            let payload = [Byte](utf8: text)
+            let signed = Licensing.Key(payload: payload, signature: Self.live.signature(for: [UInt8](bitPatterns: payload)).rawRepresentation).description
             #expect(throws: Licensing.Failure.malformed) { try Licensing.Revocations(signed, verifiedWith: [Self.live.publicKey]) }
         }
     }

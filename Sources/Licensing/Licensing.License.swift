@@ -35,10 +35,10 @@ extension Licensing.License {
     }
 
     public init(_ key: Licensing.Key, verifiedWith verifier: IETF.RFC.`8032`.Ed25519.PublicKey, product: Package.Product.Name) throws(Licensing.Failure) {
-        guard verifier.isValidSignature(key.signature, for: key.payload) else { throw .forged }
+        guard verifier.isValidSignature(key.signature, for: [UInt8](bitPatterns: key.payload)) else { throw .forged }
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
-            value = try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: key.payload))
+            value = try IETF.RFC.`8259`.Decode.parse(key.payload)
         } catch {
             throw .malformed
         }
@@ -58,7 +58,7 @@ extension Licensing.License {
     }
 
     public init(_ key: Licensing.Key, configuration: Licensing.Configuration) throws(Licensing.Failure) {
-        guard let verifier = configuration.keys.first(where: { $0.isValidSignature(key.signature, for: key.payload) }) else {
+        guard let verifier = configuration.keys.first(where: { $0.isValidSignature(key.signature, for: [UInt8](bitPatterns: key.payload)) }) else {
             throw .forged
         }
         try self.init(key, verifiedWith: verifier, product: configuration.product, build: configuration.build)

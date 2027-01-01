@@ -65,13 +65,13 @@ private let buyer = Licensing.Email("buyer@example.com")
     }
 
     @Test func `a signed payload that is no JSON is malformed`() {
-        let payload = Array("{".utf8)
-        let key = Licensing.Key(payload: payload, signature: Self.key.signature(for: payload).rawRepresentation)
+        let payload = [Byte](utf8: "{")
+        let key = Licensing.Key(payload: payload, signature: Self.key.signature(for: [UInt8](bitPatterns: payload)).rawRepresentation)
         #expect(throws: Licensing.Failure.malformed) { try key.license(verifiedWith: Self.key.publicKey, product: "ledger") }
     }
 
     @Test func `a key is written as base64url without padding`() {
-        #expect(Licensing.Key(payload: Array("fo".utf8), signature: Array("f".utf8)).description == "Zm8.Zg")
+        #expect(Licensing.Key(payload: [Byte](utf8: "fo"), signature: Array("f".utf8)).description == "Zm8.Zg")
     }
 
     @Test func `a key pasted in standard base64 reads as the key it was sent as`() throws {
@@ -250,7 +250,7 @@ private let buyer = Licensing.Email("buyer@example.com")
 
     @Test func `a license read from its payload is the license signed`() throws {
         let payload = Licensing.Key(signing: `License Tests`.license, with: `License Tests`.key).payload
-        #expect(Licensing.License(try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: payload))) == `License Tests`.license)
+        #expect(Licensing.License(try IETF.RFC.`8259`.Decode.parse(payload)) == `License Tests`.license)
     }
 
     @Test func `a purchase outside the years of four digits gives no license, and neither does one whose updates end there`() {
@@ -333,7 +333,7 @@ private let buyer = Licensing.Email("buyer@example.com")
         let license = try #require(Licensing.License(try IETF.RFC.`8259`.Decode.parse([Byte](utf8: payload))))
         #expect(license.email.written == "not an address")
         #expect(license.email.address == nil)
-        let written = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(license), options: .init(sortKeys: true))
+        let written: [Byte] = IETF.RFC.`8259`.Encode.encode(IETF.RFC.`8259`.Value(license), options: .init(sortKeys: true))
         #expect(String(decoding: written, as: UTF8.self) == payload)
     }
 }

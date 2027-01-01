@@ -37,10 +37,10 @@ extension Licensing.Revocations {
 
     public init(_ text: String, verifiedWith keys: [IETF.RFC.`8032`.Ed25519.PublicKey]) throws(Licensing.Failure) {
         let signed = try Licensing.Key(text)
-        guard keys.contains(where: { $0.isValidSignature(signed.signature, for: signed.payload) }) else { throw .forged }
+        guard keys.contains(where: { $0.isValidSignature(signed.signature, for: [UInt8](bitPatterns: signed.payload)) }) else { throw .forged }
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
-            value = try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: signed.payload))
+            value = try IETF.RFC.`8259`.Decode.parse(signed.payload)
         } catch {
             throw .malformed
         }
@@ -58,8 +58,8 @@ extension Licensing.Revocations {
             "issued": .number(IETF.RFC.`8259`.Number(Int(issued.seconds))),
             "purchases": .array(IETF.RFC.`8259`.Array(purchases.sorted().map(IETF.RFC.`8259`.Value.string))),
         ]
-        let payload = IETF.RFC.`8259`.Encode.encode(value, options: .init(sortKeys: true))
-        return Licensing.Key(payload: payload, signature: key.signature(for: payload).rawRepresentation).description
+        let payload: [Byte] = IETF.RFC.`8259`.Encode.encode(value, options: .init(sortKeys: true))
+        return Licensing.Key(payload: payload, signature: key.signature(for: [UInt8](bitPatterns: payload)).rawRepresentation).description
     }
 
     static func revokes(_ revocations: Self, _ license: Licensing.License) -> Bool {

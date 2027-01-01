@@ -1,3 +1,4 @@
+import Byte
 public import ECMA_424
 import ECMA_427
 import IETF_RFC_8259
@@ -111,7 +112,7 @@ extension Licensing.Acknowledgements {
     }
 
     public func sbom() throws(ECMA.`424`.Error) -> Swift.String {
-        let bytes = IETF.RFC.`8259`.Encode.encode(try bom().json, options: .init(prettyPrint: true))
+        let bytes: [Byte] = IETF.RFC.`8259`.Encode.encode(try bom().json, options: .init(prettyPrint: true))
         return Swift.String(decoding: bytes, as: UTF8.self) + "\n"
     }
 }

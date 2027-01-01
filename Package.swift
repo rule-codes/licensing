@@ -181,6 +181,7 @@ let package = Package(
             name: "Licensing Acknowledgements",
             dependencies: [
                 .target(name: "Licensing"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "ECMA 424", package: "ecma-424"),
                 .product(name: "ECMA 427", package: "ecma-427"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
