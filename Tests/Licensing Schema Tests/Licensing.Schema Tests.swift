@@ -7,6 +7,7 @@ import SQL_Migrations
 import SQL_Test_Support
 import SQLite
 import SQLite_SQL
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Suite struct `Licensing.Schema Tests` {
@@ -25,14 +26,14 @@ import Testing
         "Running subscriptions a53c0c71b4f4a7761eb0b0f0037732e22a84e713aecfa1e43b0c6f9581f7ec14",
     ]
 
-    @Test(.timeLimit(.minutes(1))) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
+    @Test(.hang) func `every deployed migration runs in its order, and none has changed since it was deployed`() async throws {
         let migrator: SQL.Migrator<SQL.Recording> = Licensing.Schema.migrator()
         let violations = try await Laws.violations(of: migrator, locked: Self.deployed.joined(separator: "\n") + "\n")
         let lock = try await Laws.lock(of: migrator)
         #expect(violations.isEmpty, "a schema change is a new migration; the migrations now read:\n\(lock)")
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a fresh SQLite database holds the tables the records read and write`() async throws {
+    @Test(.hang) func `a fresh SQLite database holds the tables the records read and write`() async throws {
         let database = try SQLite.Database()
         try await Licensing.Schema.migrate(database)
         let migrated = try await database.schema().tables.filter { $0.name != "_sql_migrations" }

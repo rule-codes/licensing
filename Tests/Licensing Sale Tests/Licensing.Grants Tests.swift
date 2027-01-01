@@ -6,6 +6,7 @@ import Licensing_Schema
 import Licensing_Store
 import SQLite
 import SQLite_SQL
+import Standard_Library_Extensions_Test_Support
 import Testing
 import Time
 
@@ -47,7 +48,7 @@ import Time
         return Licensing.Grants(database)
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a holder has every licence the newest first, and is entitled to the live ones`() async throws {
+    @Test(.hang) func `a holder has every licence the newest first, and is entitled to the live ones`() async throws {
         let grants = try await Self.grants()
         _ = try await grants.record(grant: Self.grant("a", since: 100))
         _ = try await grants.record(grant: Self.grant("c", since: 300, test: true))
@@ -56,7 +57,7 @@ import Time
         #expect(try await grants.entitled(holder: "buyer@example.com").map(\.payment) == ["b", "a"])
     }
 
-    @Test(.timeLimit(.minutes(1))) func `the licences that lapse come the soonest first, and one without an end never does`() async throws {
+    @Test(.hang) func `the licences that lapse come the soonest first, and one without an end never does`() async throws {
         let grants = try await Self.grants()
         _ = try await grants.record(grant: Self.grant("a", since: 100, until: 900))
         _ = try await grants.record(grant: Self.grant("b", since: 100, until: 800))
@@ -68,7 +69,7 @@ import Time
         #expect(try await grants.lapsing(before: Self.at(1_000)).map(\.payment) == ["a"])
     }
 
-    @Test(.timeLimit(.minutes(1))) func `receipts and refunds carry the dependencies of the licence they paid, or none`() async throws {
+    @Test(.hang) func `receipts and refunds carry the dependencies of the licence they paid, or none`() async throws {
         let grants = try await Self.grants()
         _ = try await grants.record(grant: Self.grant("a", since: 100, dependencies: ["html"]))
         for (id, payment, subscription, moment) in [("r2", nil, "sub_a", 300), ("r1", "a", nil, 200), ("r3", nil, nil, 400)] as [(String, String?, String?, Int64)] {
@@ -114,7 +115,7 @@ import Time
         #expect(Licensing.Grant(record).term == .once)
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a database without the schema is unavailable`() async throws {
+    @Test(.hang) func `a database without the schema is unavailable`() async throws {
         let grants = Licensing.Grants(try SQLite.Database())
         await #expect(throws: Licensing.Unavailable.self) {
             try await grants.grant(payment: "a")

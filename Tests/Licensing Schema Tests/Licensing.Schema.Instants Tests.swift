@@ -6,11 +6,12 @@ import Licensing_Schema
 import SQL
 import SQLite
 import SQLite_SQL
+import Standard_Library_Extensions_Test_Support
 import Testing
 import Time
 
 extension Licensing.Schema {
-    @Suite(.timeLimit(.minutes(1))) struct Instants {
+    @Suite(.hang) struct Instants {
         static func instant(_ seconds: Int64) -> Time.Instant {
             Time.Instant(secondsSinceUnixEpoch: seconds)
         }

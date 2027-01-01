@@ -9,6 +9,7 @@
     import IETF_RFC_9110
     import Licensing
     import Licensing_API
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Suite struct `Licensing.Client Tests` {
@@ -46,7 +47,7 @@
             String(decoding: (bytes ?? []).map(\.bitPattern), as: UTF8.self)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a report goes out on POST /diagnostics/product and its reply comes back`() async throws {
+        @Test(.hang) func `a report goes out on POST /diagnostics/product and its reply comes back`() async throws {
             let seen = Seen()
             let taken = Taken()
             let report = Licensing.Diagnostics(build: "20261221", system: "macOS 27", summary: "crash", log: "line")
@@ -60,7 +61,7 @@
             #expect(await taken.all == ["films:crash"])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a resent licence goes out on POST /licenses/product/resend`() async throws {
+        @Test(.hang) func `a resent licence goes out on POST /licenses/product/resend`() async throws {
             let seen = Seen()
             let taken = Taken()
             try await Self.server(seen: seen, taken: taken).resend(product: "films", request: .init(email: .init("a@b.com")))
@@ -69,7 +70,7 @@
             #expect(await taken.all == ["resend:films:a@b.com"])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a refusal of the server is the failure of the call`() async throws {
+        @Test(.hang) func `a refusal of the server is the failure of the call`() async throws {
             let client = Self.server(seen: Seen(), taken: Taken())
             await #expect(throws: Licensing.Client.Failure.refused(422)) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "refuse"))
@@ -79,14 +80,14 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a reply that is neither an acknowledgement nor a refusal is unreadable`() async throws {
+        @Test(.hang) func `a reply that is neither an acknowledgement nor a refusal is unreadable`() async throws {
             let client = Licensing.Client(sending: { _ in .init(status: HTTP.Status(302)) })
             await #expect(throws: Licensing.Client.Failure.unreadable) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `over an HTTP client each call reaches the origin and the server answers it by route`() async throws {
+        @Test(.hang) func `over an HTTP client each call reaches the origin and the server answers it by route`() async throws {
             let seen = Seen()
             let taken = Taken()
             let implementation = Licensing.Client(
@@ -106,7 +107,7 @@
 
         struct Offline: Swift.Error {}
 
-        @Test(.timeLimit(.minutes(1))) func `an error of the client is the unreachable failure`() async throws {
+        @Test(.hang) func `an error of the client is the unreachable failure`() async throws {
             let client = Licensing.Client(sending: { _ throws(Offline) in throw Offline() })
             await #expect(throws: Licensing.Client.Failure.unreachable) {
                 try await client.send(product: "films", report: .init(build: "1", system: "s", summary: "x"))

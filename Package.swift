@@ -80,6 +80,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/whatwg-url", branch: "main"),
         .package(url: "https://github.com/rule-codes/html", branch: "main", traits: [.defaults, .trait(name: "CSS", condition: .when(traits: ["Shop"]))]),
         .package(url: "https://github.com/rule-codes/email-html", branch: "main", traits: [.defaults, .trait(name: "EmailHTMLRendering", condition: .when(traits: ["Shop"]))]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -261,6 +262,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["API"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["API"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["API"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["API"])),
             ]
         ),
         .testTarget(
@@ -287,6 +289,7 @@ let package = Package(
                 .product(name: "ISO 9075-11", package: "iso-9075-11"),
                 .product(name: "ISO 9075-3", package: "iso-9075-3"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -304,6 +307,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "SQLite", package: "sqlite"),
                 .product(name: "SQLite SQL", package: "sqlite"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
