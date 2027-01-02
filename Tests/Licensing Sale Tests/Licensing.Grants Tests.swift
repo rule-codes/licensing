@@ -4,6 +4,7 @@ import Licensing
 import Licensing_SQL
 import Licensing_Schema
 import Licensing_Store
+import Licensing_Test_Support
 import SQLite
 import SQLite_SQL
 import Standard_Library_Extensions_Test_Support
@@ -241,5 +242,12 @@ import Time
         _ = try await grants.record(grant: Self.grant("a", since: 100))
         try await database.spoil(with: "UPDATE \"grants\" SET \"currency\" = 'euros'")
         await #expect(throws: Licensing.Unavailable()) { try await grants.grant(payment: "a") }
+    }
+}
+
+extension `Licensing.Grants Tests` {
+    @Test(.hang) func `a grant is recorded once for a payment`() async throws {
+        let grants = try await `Licensing.Grants Tests`.grants()
+        #expect(try await Licensing.Laws.records(`Licensing.Grants Tests`.grant("a", since: 100), in: grants))
     }
 }

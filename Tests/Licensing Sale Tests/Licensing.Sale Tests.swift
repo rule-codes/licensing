@@ -4,6 +4,7 @@ import Licensing
 import Licensing_Sale
 import Licensing_Schema
 import Licensing_Store
+import Licensing_Test_Support
 import SQLite
 import SQLite_SQL
 import Standard_Library_Extensions_Test_Support
@@ -653,5 +654,22 @@ import Time
             try await Licensing.Sale.pay(Self.ada, to: "acct_1", in: Self.january, by: Self.pool, mode: .test, over: Self.payouts(ledger), in: sale)
         }
         #expect(await ledger.paid.count == paid)
+    }
+}
+
+extension `Licensing.Sale Tests` {
+    @Test(.hang) func `a checkout refuses a delivery with another signature`() async {
+        let delivery = `Licensing.Sale Tests`.delivery("paid", signature: "other")
+        #expect(await Licensing.Laws.refuses(forged: delivery, checkout: `Licensing.Sale Tests`.checkout()))
+    }
+
+    @Test(.hang) func `the same payout paid twice is paid once`() async throws {
+        let payouts = Licensing.Payouts(
+            open: { _ throws(Licensing.Payout.Failure) in "acct_1" },
+            onboard: { _ throws(Licensing.Payout.Failure) in "https://pay.example/onboard" },
+            ready: { _ throws(Licensing.Payout.Failure) in true },
+            pay: { input throws(Licensing.Payout.Failure) in "po_" + input.payout.key }
+        )
+        #expect(try await Licensing.Laws.pays(`Licensing.Grants Tests`.payout(), to: "acct_1", over: payouts))
     }
 }

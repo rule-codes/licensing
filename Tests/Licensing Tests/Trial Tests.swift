@@ -1,5 +1,6 @@
 import Cardinal
 import Licensing
+import Licensing_Test_Support
 import Testing
 import Time
 
@@ -127,5 +128,29 @@ import Time
         #expect(start("1577836800") == now)
         #expect(start("4102444799") == Time.Instant(secondsSinceUnixEpoch: 4_102_444_799))
         #expect(start("1600000001 1600000000") == now)
+    }
+}
+
+extension `Trial Tests` {
+    actor Kept {
+        var key: String?
+        var trial: Time.Instant?
+        func store(_ key: String?) { self.key = key }
+        func trial(_ now: Time.Instant) -> Time.Instant {
+            let start = trial ?? now
+            trial = start
+            return start
+        }
+    }
+
+    @Test func `a stored key is read back until it is dropped`() async throws {
+        let kept = Kept()
+        let keys = Licensing.Keys(
+            { _ throws(Licensing.Keys.Unavailable) in await kept.key },
+            store: { input throws(Licensing.Keys.Unavailable) in await kept.store(input.key) },
+            trial: { input in await kept.trial(input.now) },
+            activated: { _ in }
+        )
+        #expect(try await Licensing.Laws.keeps("key", in: keys))
     }
 }

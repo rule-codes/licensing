@@ -1,8 +1,10 @@
 import Licensing
 import Licensing_Schema
 import Licensing_Store
+import Licensing_Test_Support
 import SQLite
 import SQLite_SQL
+import Standard_Library_Extensions_Test_Support
 import Testing
 import Time
 
@@ -81,5 +83,12 @@ import Time
         for call in calls {
             await #expect(throws: Licensing.Unavailable.self) { try await call() }
         }
+    }
+}
+
+extension `Licensing.Subscriptions Tests` {
+    @Test(.hang) func `a subscription is started once and held by its holder`() async throws {
+        let subscriptions = Licensing.Subscriptions(try await `Licensing.Subscriptions Tests`.database())
+        #expect(try await Licensing.Laws.starts(`Licensing.Subscriptions Tests`.subscription("s"), in: subscriptions))
     }
 }

@@ -3,6 +3,7 @@ import Licensing
 import Licensing_Sale
 import Licensing_Schema
 import Licensing_Store
+import Licensing_Test_Support
 import SQLite
 import SQLite_SQL
 import Standard_Library_Extensions_Test_Support
@@ -242,5 +243,13 @@ import Time
             try await metering.report(.init(holder: "account-7", day: Self.day, units: 42), at: Self.at(1_800_090_000))
         }
         #expect(await asked.readings.count == readings)
+    }
+}
+
+extension `Licensing.Metering Tests` {
+    @Test(.hang) func `a meter refuses a delivery with another signature`() async throws {
+        let metering = try await `Licensing.Metering Tests`.metering()
+        let delivery = `Licensing.Metering Tests`.delivery("other", signature: nil)
+        #expect(await Licensing.Laws.refuses(forged: delivery, meter: metering.meter))
     }
 }

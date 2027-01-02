@@ -9,6 +9,7 @@
     import IETF_RFC_9110
     import Licensing
     import Licensing_API
+    import Licensing_Test_Support
     import Standard_Library_Extensions_Test_Support
     import Testing
 
@@ -44,7 +45,7 @@
         }
 
         func text(_ bytes: [Byte]?) -> String {
-            String(decoding: (bytes ?? []).map(\.bitPattern), as: UTF8.self)
+            String(decoding: bytes ?? [], as: UTF8.self)
         }
 
         @Test(.hang) func `a report goes out on POST /diagnostics/product and its reply comes back`() async throws {
@@ -122,6 +123,14 @@
                 #expect(throws: HTTP.Router.Error.unprintable) { try Licensing.Client.Failure.refusal.serialize(failure, into: &reply) }
             }
             #expect(reply.status == HTTP.Status(422))
+        }
+    }
+
+    extension `Licensing.Client Tests` {
+        @Test(.hang) func `a report can be sent again`() async throws {
+            let client = `Licensing.Client Tests`.server(seen: .init(), taken: .init())
+            let report = Licensing.Diagnostics(build: "20261221", system: "macOS 27", summary: "crash", log: "line")
+            #expect(try await Licensing.Laws.repeats(report, of: "films", over: client))
         }
     }
 #endif

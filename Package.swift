@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "Licensing Acknowledgements", targets: ["Licensing Acknowledgements"]),
         .library(name: "Licensing API", targets: ["Licensing API"]),
         .library(name: "Licensing Shop", targets: ["Licensing Shop"]),
+        .library(name: "Licensing Test Support", targets: ["Licensing Test Support"]),
     ],
     traits: [
         .trait(name: "API", description: "Licensing API: the route and the reply of each call of Licensing.Client, over http-router"),
@@ -230,10 +231,19 @@ let package = Package(
                 .product(name: "Product Macro", package: "product", condition: .when(traits: ["Shop"])),
             ]
         ),
+        .target(
+            name: "Licensing Test Support",
+            dependencies: [
+                .target(name: "Licensing"),
+                .target(name: "Licensing Shop"),
+                .product(name: "Package", package: "package"),
+            ]
+        ),
         .testTarget(
             name: "Licensing Shop Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .target(name: "Licensing Test Support"),
                 .target(name: "Licensing Shop"),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Shop"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Shop"])),
@@ -254,6 +264,7 @@ let package = Package(
             name: "Licensing API Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .target(name: "Licensing Test Support"),
                 .target(name: "Licensing API"),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["API"])),
                 .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["API"])),
@@ -297,6 +308,7 @@ let package = Package(
             name: "Licensing Sale Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .target(name: "Licensing Test Support"),
                 .target(name: "Licensing SQL"),
                 .target(name: "Licensing Schema"),
                 .target(name: "Licensing Store"),
@@ -315,6 +327,7 @@ let package = Package(
             name: "Licensing Tests",
             dependencies: [
                 .target(name: "Licensing"),
+                .target(name: "Licensing Test Support"),
                 .product(name: "ISO 4217", package: "iso-4217"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ASCII", package: "ascii"),
